@@ -1,0 +1,33 @@
+{
+  "name": "ontime",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:lan": "vite --host",
+    "dev:https": "cross-env HTTPS=1 vite --host",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "htm": "^3.1.1",
+    "html5-qrcode": "^2.3.8",
+    "qrcode.react": "^4.2.0",
+    "pdfjs-dist": "3.11.174"
+  },
+  "devDependencies": {
+    "vite": "^5.4.10",
+    "@vitejs/plugin-react": "^4.3.3",
+    "@vitejs/plugin-basic-ssl": "^1.1.0",
+    "cross-env": "^7.0.3",
+    "tailwindcss": "^3.4.17",
+    "postcss": "^8.4.49",
+    "autoprefixer": "^10.4.20"
+  },
+  "allowScripts": {
+    "esbuild@0.21.5": true
+  }
+}

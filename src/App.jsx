@@ -10,25 +10,8 @@ const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){re
 const T=ms=>new Date(ms).toLocaleTimeString("fr-FR", {hour:"2-digit",minute:"2-digit"});
 const mmss=ms=>{const s=Math.max(0,Math.floor(ms/1000));const hh=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;return (hh?hh+":":"")+String(m).padStart(2,"0")+":"+String(ss).padStart(2,"0")};
 
-/* ───────── Identité visuelle ─────────
-   Pour utiliser le fichier officiel du logo, renseignez LOGO_SRC (URL, import ou data:URI).
-   Tant qu'il est vide, le logo vectoriel intégré ci-dessous est utilisé. */
-const LOGO_SRC="";
-const LOGO_ALT="École d’Ingénieurs – Institut en Innovation Logistique";
-function Logo({size=40,cls=""}){
-  if(LOGO_SRC)return h`<img src=${LOGO_SRC} alt=${LOGO_ALT} class=${cls} style=${{height:size+"px",width:"auto"}}/>`;
-  const f="'Manrope','Segoe UI',Inter,system-ui,sans-serif";
-  return h`<svg viewBox="58 0 302 155" role="img" aria-label=${LOGO_ALT} class=${cls} style=${{height:size+"px",width:"auto",display:"block"}}>
-   <defs><path id="otArc" d="M88 125A52 52 0 0 1 104.5 32"/></defs>
-   <path fill="#C5A059" d="M148 8h22v18h14a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8h-14v8h-22z"/>
-   <circle cx="118" cy="82" r="28" fill="#F8FAFC"/>
-   <path fill="#0F172A" d="M101 73a17 17 0 0 1 24-8 21 21 0 0 0-15 27 17 17 0 0 1-9-19z"/>
-   <circle cx="138" cy="78" r="7" fill="#C5A059"/><circle cx="138" cy="78" r="3" fill="#0F172A"/>
-   <text fill="#F8FAFC" font-size="7.6" letter-spacing="1.2" font-family=${f} font-weight="600"><textPath href="#otArc">ÉCOLE D’INGÉNIEURS</textPath></text>
-   <text x="188" y="78" fill="#C5A059" font-size="34" font-weight="600" font-family=${f}>Institut</text>
-   <text x="168" y="104" fill="#F8FAFC" font-size="17" font-family=${f}>en Innovation</text>
-   <text x="136" y="134" fill="#F8FAFC" font-size="32" font-weight="500" font-family=${f}>Logistique</text></svg>`;
-}
+/* ───────── Logo : fichier /public/logo.png ───────── */
+const Logo=({nav})=>h`<img src="/logo.png" alt="École d'Ingénieurs - Institut en Innovation Logistique" className=${nav?"h-10 w-auto object-contain":"h-16 w-auto object-contain mx-auto"} />`;
 
 /* ───────── Icônes (style Lucide, trait fin) ───────── */
 const P={
@@ -38,7 +21,6 @@ cameraoff:`<path d="m2 2 20 20"/><path d="M9.5 4h5L17 7h3a2 2 0 0 1 2 2v8"/><pat
 check:`<path d="M20 6 9 17l-5-5"/>`,
 checkc:`<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/>`,
 x:`<path d="M18 6 6 18"/><path d="m6 6 12 12"/>`,
-xc:`<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>`,
 clip:`<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>`,
 upload:`<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>`,
 download:`<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>`,
@@ -77,78 +59,97 @@ gem:`<path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path 
 sunrise:`<path d="M12 2v8"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="m8 6 4-4 4 4"/><path d="M16 18a4 4 0 0 0-8 0"/>`,
 pin:`<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>`,
 lock:`<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>`,
-unlock:`<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>`,
-qr:`<rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/>`
+unlock:`<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>`
 };
-const Ic=({n,s=18,cls=""})=>h`<svg class=${"ic "+cls} width=${s} height=${s} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" dangerouslySetInnerHTML=${{__html:P[n]||""}}/>`;
+/* dégradés métalliques + couleur du halo (rgb) par teinte */
+const GR={
+gold:["#FFF1BE","#D4AF37","#9A7420","212,175,55"],
+blue:["#DBEAFE","#60A5FA","#2563EB","96,165,250"],
+emerald:["#D1FAE5","#34D399","#059669","52,211,153"],
+rose:["#FFE4E6","#FB7185","#E11D48","251,113,133"],
+amber:["#FEF3C7","#FBBF24","#D97706","251,191,36"],
+violet:["#EDE9FE","#A78BFA","#6D28D9","167,139,250"],
+slate:["#F8FAFC","#94A3B8","#475569","148,163,184"]
+};
+const Defs=()=>h`<svg width="0" height="0" style=${{position:"absolute"}} aria-hidden="true" focusable="false"><defs>${Object.entries(GR).map(([k,v])=>h`<linearGradient key=${k} id=${"g-"+k} gradientUnits="userSpaceOnUse" x1="3" y1="2" x2="21" y2="22"><stop offset="0" stopColor=${v[0]}/><stop offset=".55" stopColor=${v[1]}/><stop offset="1" stopColor=${v[2]}/></linearGradient>`)}</defs></svg>`;
+const Ic=({n,s=18,cls="",g})=>h`<svg class=${"ic "+cls} width=${s} height=${s} viewBox="0 0 24 24" fill="none" stroke=${g?"url(#g-"+g+")":"currentColor"} strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style=${g?{filter:"drop-shadow(0 0 8px rgba("+GR[g][3]+",.55))"}:undefined} dangerouslySetInnerHTML=${{__html:P[n]||""}}/>`;
+/* Conteneur d'icône Liquid Glass */
+const Gi=({n,t="gold",s=44,z=22,cls="",dim})=>h`<span class=${"glass bg-gradient-to-br from-white/15 via-white/5 to-transparent backdrop-blur-xl border border-white/20 shadow-[inset_0_1px_1px_rgba(255,255,255,0.4),0_8px_20px_rgba(0,0,0,0.6)] "+(s>=48?"rounded-2xl ":"rounded-xl ")+cls} style=${{width:s+"px",height:s+"px",opacity:dim?.5:1}}><span class="halo" style=${{background:"radial-gradient(circle,rgba("+GR[t][3]+",.45),transparent 65%)"}}></span><${Ic} n=${n} s=${z} g=${t}/></span>`;
 
-/* ───────── Thème ───────── */
+/* ───────── Thème ultra-dark ───────── */
 const CSS=`
 @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap');
-html,body{background:#0F172A}
-.ot{--bg:#0F172A;--card:#1E293B;--ln:#2B3A52;--mu:#94A3B8;--gold:#C5A059;--gold2:#D4AF37;min-height:100vh;color:#F1F5F9;background:radial-gradient(900px 480px at 88% -8%,rgba(197,160,89,.10),transparent 60%),#0F172A;font-family:'Manrope',Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;color-scheme:dark}
-.ot *,.ot ::before,.ot ::after{border-color:var(--ln)}
+html,body{background:#04060A}
+.ot{--bg:#04060A;--card:#0B0F19;--ln:rgba(255,255,255,.09);--mu:#94A3B8;--gold:#C5A059;--gold2:#D4AF37;position:relative;isolation:isolate;min-height:100vh;color:#F1F5F9;background:radial-gradient(1000px 460px at 50% -120px,rgba(212,175,55,.22),transparent 68%),radial-gradient(700px 380px at 88% 0%,rgba(245,158,11,.07),transparent 70%),linear-gradient(180deg,#080B12 0%,#04060A 55%);font-family:'Manrope',Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;color-scheme:dark}
+.ot::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:radial-gradient(ellipse 85% 65% at 50% 0%,#000 25%,transparent 80%);mask-image:radial-gradient(ellipse 85% 65% at 50% 0%,#000 25%,transparent 80%)}
+.ot::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 90% 60% at 50% 125%,rgba(0,0,0,.75),transparent 65%)}
+:where(.ot *),:where(.ot *)::before,:where(.ot *)::after{border-color:var(--ln)}
 .ot h1,.ot h2,.ot h3{letter-spacing:-.015em}
 .ot .ic{flex:none}
-.ot .card{background:linear-gradient(180deg,rgba(30,41,59,.96),rgba(25,35,53,.96));border:1px solid var(--ln);border-radius:14px;box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 12px 28px -16px rgba(0,0,0,.65)}
+.ot .card{background:rgba(11,15,25,.8);-webkit-backdrop-filter:blur(40px);backdrop-filter:blur(40px);border:1px solid rgba(255,255,255,.1);border-radius:16px;box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 16px 40px -20px rgba(0,0,0,.85);transition:transform .25s cubic-bezier(.2,.8,.2,1),border-color .25s,box-shadow .25s}
+.ot .card:hover{border-color:rgba(212,175,55,.6);transform:translateY(-4px);box-shadow:0 1px 0 rgba(255,255,255,.07) inset,0 28px 60px -20px rgba(0,0,0,.95),0 0 40px -14px rgba(212,175,55,.3)}
+.ot .ov .card:hover{transform:none;border-color:rgba(255,255,255,.1);box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 16px 40px -20px rgba(0,0,0,.85)}
 .ot .soft{background:rgba(148,163,184,.08)}
-.ot .panel{background:rgba(11,18,32,.55);border:1px solid var(--ln);border-radius:12px}
-.ot .panel-gold{background:rgba(197,160,89,.08);border:1px solid rgba(197,160,89,.28);border-radius:12px}
-.ot .panel-ok{background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.24);border-radius:12px}
-.ot .panel-bad{background:rgba(251,113,133,.08);border:1px solid rgba(251,113,133,.26);border-radius:12px}
+.ot .panel{background:rgba(4,6,10,.55);border:1px solid rgba(255,255,255,.08);border-radius:12px}
+.ot .panel-gold{background:rgba(212,175,55,.07);border:1px solid rgba(212,175,55,.3);border-radius:12px}
+.ot .panel-ok{background:rgba(52,211,153,.07);border:1px solid rgba(52,211,153,.24);border-radius:12px}
+.ot .panel-bad{background:rgba(251,113,133,.07);border:1px solid rgba(251,113,133,.26);border-radius:12px}
 .ot .mu{color:var(--mu)}
 .ot .ln{border-color:var(--ln)}
 .ot .eyebrow{font-size:.78rem;font-weight:500;color:var(--mu)}
-.ot .t-ok{color:#6EE7B7}.ot .t-late{color:#FCD34D}.ot .t-bad{color:#FDA4AF}.ot .t-info{color:#93C5FD}.ot .t-gold{color:#D4AF37}.ot .t-w{color:#fff}
+.ot .t-ok{color:#6EE7B7}.ot .t-late{color:#FCD34D}.ot .t-bad{color:#FDA4AF}.ot .t-info{color:#93C5FD}.ot .t-gold{color:#E2C277}.ot .t-w{color:#fff}
+.ot .glass{position:relative;display:grid;place-items:center;flex:none;overflow:hidden;background:linear-gradient(135deg,rgba(255,255,255,.15),rgba(255,255,255,.05) 50%,transparent);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 1px rgba(255,255,255,.4),0 8px 20px rgba(0,0,0,.6)}
+.ot .glass::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.2),transparent 42%);pointer-events:none}
+.ot .glass>.halo{position:absolute;inset:-20%;opacity:.6;filter:blur(8px);pointer-events:none}
+.ot .glass>svg{position:relative}
 .ot .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border:1px solid transparent;border-radius:10px;padding:.55rem .95rem;font-size:.875rem;font-weight:600;line-height:1.2;cursor:pointer;transition:background .15s,filter .15s,border-color .15s,transform .1s}
 .ot .btn:active:not(:disabled){transform:translateY(1px)}
 .ot .btn:disabled{opacity:.4;cursor:not-allowed}
 .ot .btn:focus-visible,.ot .chip:focus-visible{outline:2px solid #D4AF37;outline-offset:2px}
-.ot .b-gold{background:linear-gradient(180deg,#D8B85C,#C5A059);color:#0F172A}
+.ot .b-gold{background:linear-gradient(180deg,#E6C45E,#C5A059);color:#0A0D14;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 22px -10px rgba(212,175,55,.65)}
 .ot .b-gold:hover:not(:disabled){filter:brightness(1.08)}
 .ot .b-ok{background:#10B981;color:#04231A}.ot .b-ok:hover:not(:disabled){filter:brightness(1.08)}
 .ot .b-late{background:#F59E0B;color:#2B1A00}
 .ot .b-bad{background:#F43F5E;color:#fff}.ot .b-bad:hover:not(:disabled){filter:brightness(1.08)}
-.ot .b-ghost{background:rgba(148,163,184,.1);color:#CBD5E1;border-color:var(--ln)}.ot .b-ghost:hover:not(:disabled){background:rgba(148,163,184,.18)}
-.ot .b-flat{background:transparent;color:var(--mu)}.ot .b-flat:hover{color:#F1F5F9;background:rgba(148,163,184,.08)}
-.ot .b-soft-bad{background:rgba(251,113,133,.12);color:#FDA4AF;border-color:rgba(251,113,133,.22)}
-.ot input:not([type=file]):not([type=checkbox]),.ot select,.ot textarea{width:100%;background:#0B1220;border:1px solid #334155;color:#F1F5F9;border-radius:10px;padding:.62rem .85rem;font-size:.9rem;outline:none;transition:border-color .15s,box-shadow .15s}
+.ot .b-ghost{background:rgba(255,255,255,.05);color:#CBD5E1;border-color:rgba(255,255,255,.1)}.ot .b-ghost:hover:not(:disabled){background:rgba(255,255,255,.1)}
+.ot .b-flat{background:transparent;color:var(--mu)}.ot .b-flat:hover{color:#F1F5F9;background:rgba(255,255,255,.06)}
+.ot .b-soft-bad{background:rgba(251,113,133,.1);color:#FDA4AF;border-color:rgba(251,113,133,.22)}
+.ot input:not([type=file]):not([type=checkbox]),.ot select,.ot textarea{width:100%;background:rgba(4,6,10,.7);border:1px solid rgba(255,255,255,.12);color:#F1F5F9;border-radius:10px;padding:.62rem .85rem;font-size:.9rem;outline:none;transition:border-color .15s,box-shadow .15s}
 .ot input::placeholder,.ot textarea::placeholder{color:#64748B}
-.ot input:focus,.ot select:focus,.ot textarea:focus{border-color:#C5A059;box-shadow:0 0 0 3px rgba(197,160,89,.22)}
+.ot input:focus,.ot select:focus,.ot textarea:focus{border-color:#D4AF37;box-shadow:0 0 0 3px rgba(212,175,55,.2)}
 .ot input:disabled,.ot select:disabled{opacity:.5}
 .ot select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>");background-repeat:no-repeat;background-position:right .7rem center;padding-right:2.1rem}
-.ot select option{background:#0F172A;color:#F1F5F9}
+.ot select option{background:#080B12;color:#F1F5F9}
 .ot .pill{display:inline-flex;align-items:center;gap:.35rem;border:1px solid transparent;border-radius:999px;padding:.18rem .65rem;font-size:.72rem;font-weight:600;white-space:nowrap}
 .ot .tn-ok{background:rgba(52,211,153,.12);color:#6EE7B7;border-color:rgba(52,211,153,.22)}
 .ot .tn-late{background:rgba(251,191,36,.12);color:#FCD34D;border-color:rgba(251,191,36,.24)}
 .ot .tn-bad{background:rgba(251,113,133,.12);color:#FDA4AF;border-color:rgba(251,113,133,.24)}
 .ot .tn-info{background:rgba(96,165,250,.12);color:#93C5FD;border-color:rgba(96,165,250,.24)}
-.ot .tn-gold{background:rgba(197,160,89,.14);color:#E2C277;border-color:rgba(197,160,89,.32)}
+.ot .tn-gold{background:rgba(212,175,55,.14);color:#E8CB7F;border-color:rgba(212,175,55,.34)}
 .ot .tn-vio{background:rgba(167,139,250,.12);color:#C4B5FD;border-color:rgba(167,139,250,.24)}
 .ot .tn-mu{background:rgba(148,163,184,.1);color:#94A3B8;border-color:rgba(148,163,184,.18)}
 .ot .dot{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
-.ot .ico-lg{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;margin:0 auto .75rem;background:rgba(197,160,89,.1);border:1px solid rgba(197,160,89,.22);color:#D4AF37}
-.ot .ico-sm{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none;background:rgba(197,160,89,.1);color:#D4AF37}
-.ot .chip{border:1px solid var(--ln);border-radius:12px;padding:.6rem .4rem;text-align:center;font-size:.75rem;font-weight:600;color:var(--mu);background:rgba(11,18,32,.4);cursor:pointer;transition:border-color .15s,background .15s,color .15s}
-.ot .chip:hover{border-color:#475569}
-.ot .chip.on{border-color:#C5A059;background:rgba(197,160,89,.1);color:#F1F5F9}
-.ot .bar{height:6px;border-radius:99px;background:rgba(148,163,184,.18);overflow:hidden}
-.ot .fill{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#B8924A,#D4AF37)}
+.ot .chip{border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:.6rem .4rem;text-align:center;font-size:.75rem;font-weight:600;color:var(--mu);background:rgba(4,6,10,.45);cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+.ot .chip:hover{border-color:rgba(255,255,255,.22)}
+.ot .chip.on{border-color:rgba(212,175,55,.7);background:rgba(212,175,55,.08);color:#F1F5F9}
+.ot .bar{height:6px;border-radius:99px;background:rgba(148,163,184,.16);overflow:hidden}
+.ot .fill{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#B8924A,#E6C45E)}
 .ot .fill-warn{background:#F59E0B}
 .ot .bv-hi{background:linear-gradient(180deg,#FB7185,#E11D48)}
-.ot .bv-lo{background:linear-gradient(180deg,#D8B85C,#A8843F)}
+.ot .bv-lo{background:linear-gradient(180deg,#E6C45E,#A8843F)}
 .ot .d-ok{background:#10B981}.ot .d-late{background:#FBBF24}.ot .d-absent{background:#F43F5E}
-.ot .drop{position:relative;display:block;border:1.5px dashed #3B4B66;border-radius:12px;padding:1.4rem 1rem;text-align:center;transition:border-color .15s,background .15s;background:rgba(11,18,32,.35)}
-.ot .drop:hover,.ot .drop:focus-within{border-color:#C5A059;background:rgba(197,160,89,.06)}
-.ot .qrbox{background:#fff;padding:12px;border-radius:14px;box-shadow:0 0 0 1px rgba(197,160,89,.5),0 14px 30px -14px rgba(0,0,0,.7)}
-.ot .cam{background:#0B1220;border:1px solid var(--ln);border-radius:12px}
+.ot .drop{position:relative;display:block;border:1.5px dashed rgba(255,255,255,.18);border-radius:14px;padding:1.4rem 1rem;text-align:center;transition:border-color .15s,background .15s;background:rgba(4,6,10,.4)}
+.ot .drop:hover,.ot .drop:focus-within{border-color:#D4AF37;background:rgba(212,175,55,.05)}
+.ot .qrbox{background:#fff;padding:12px;border-radius:14px;box-shadow:0 0 0 1px rgba(212,175,55,.55),0 0 40px -8px rgba(212,175,55,.35),0 14px 30px -14px rgba(0,0,0,.8)}
+.ot .cam{background:#04060A;border:1px solid rgba(255,255,255,.1);border-radius:12px}
 .ot .ok-solid{background:linear-gradient(135deg,#059669,#10B981)}
-.ot .ov{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(2,6,23,.72);backdrop-filter:blur(4px);padding:1rem}
-.ot .rk{width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;font-size:.75rem;font-weight:700;background:rgba(148,163,184,.12);color:var(--mu)}
+.ot .ov{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(2,3,6,.78);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:1rem}
+.ot .rk{width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;font-size:.75rem;font-weight:700;background:rgba(255,255,255,.07);color:var(--mu)}
 .ot .rk1{background:#D4AF37;color:#2B1F00}.ot .rk2{background:#CBD5E1;color:#1E293B}.ot .rk3{background:#B87333;color:#fff}
 .ot .tbl thead th{font-size:.75rem;font-weight:600;color:var(--mu);padding-bottom:.6rem}
-.ot .tbl tbody tr:hover{background:rgba(148,163,184,.05)}
-.ot .hdr{background:color-mix(in srgb,var(--bg) 85%,transparent)}
+.ot .tbl tbody tr:hover{background:rgba(255,255,255,.035)}
+.ot .hdr{background:rgba(4,6,10,.68);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
+.ot .botnav{background:rgba(8,11,18,.88);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
 @keyframes pop{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}
 @keyframes draw{to{stroke-dashoffset:0}}
 @keyframes burst{to{box-shadow:0 0 0 70px rgba(255,255,255,0)}}
@@ -156,9 +157,9 @@ html,body{background:#0F172A}
 .ot .pop{animation:pop .32s cubic-bezier(.2,1.3,.4,1)}
 .ot .draw{stroke-dasharray:30;stroke-dashoffset:30;animation:draw .5s .15s forwards}
 .ot .burst{position:absolute;inset:0;box-shadow:0 0 0 0 rgba(255,255,255,.45);animation:burst .8s ease-out}
-@media (prefers-reduced-motion:reduce){.ot .pop,.ot .draw,.ot .burst{animation:none}.ot .draw{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.ot .pop,.ot .draw,.ot .burst{animation:none}.ot .draw{stroke-dashoffset:0}.ot .card{transition:none}.ot .card:hover{transform:none}}
 `;
-const Shell=({children})=>h`<div class="ot"><style>${CSS}</style>${children}</div>`;
+const Shell=({children})=>h`<div class="ot"><style>${CSS}</style><${Defs}/><div style=${{position:"relative"}}>${children}</div></div>`;
 
 const Pill=({c,i,dot,children})=>h`<span class=${"pill "+c}>${dot&&h`<span class="dot"></span>`}${i&&h`<${Ic} n=${i} s=${13}/>`}${children}</span>`;
 const TONE={ok:"tn-ok",late:"tn-late",bad:"tn-bad",info:"tn-info",mu:"tn-mu"};
@@ -170,7 +171,7 @@ const JS={pending:["En attente",TONE.late,"clock"],approved:["Validé",TONE.ok,"
 const endOf=x=>x.start+x.dur*60000;
 const stOf=(x,id,rec,now)=>rec[x.id+"|"+id]||((x.closed||now-x.start>1800000)?{s:"absent",t:"",m:"",lm:0}:{s:"none"});
 const SC=n=>n>=100?TONE.ok:n>=50?TONE.info:n>0?TONE.late:TONE.bad;
-const Empty=({i,t,d})=>h`<div class="card p-8 text-center"><div class="ico-lg"><${Ic} n=${i} s=${24}/></div><p class="font-semibold">${t}</p><p class="text-sm mu mt-1">${d}</p></div>`;
+const Empty=({i,t,d})=>h`<div class="card p-8 text-center"><${Gi} n=${i} t="gold" s=${56} z=${26} cls="mx-auto mb-3"/><p class="font-semibold">${t}</p><p class="text-sm mu mt-1">${d}</p></div>`;
 
 function CheckIn({now,sess,checked,doCheck,pinFor,profName,goJ,absentMark,agenda}){
   const [pin,setPin]=useState("");const [pinErr,setPinErr]=useState(false);const [sc,setSc]=useState("idle");const [scanErr,setScanErr]=useState("");const [noCam,setNoCam]=useState("");const busy=useRef(false);
@@ -196,13 +197,13 @@ function CheckIn({now,sess,checked,doCheck,pinFor,profName,goJ,absentMark,agenda
      <${Pill} c=${TONE[tone]} dot=${1}>${live}<//></div>
     <div class=${"p-4 text-center "+(checked?"panel-ok":diff>0?"panel-gold":"panel")}><p class="eyebrow">${checked?"Pointé à "+checked.time:diff>0?"La session commence dans":"Session commencée depuis"}</p>
      <p class=${"text-5xl font-semibold tabular-nums mt-1 "+(diff>0?"t-gold":"t-late")}>${diff>0?mmss(diff):"+"+mmss(-diff)}</p></div>
-    ${checked?h`<div class="pop panel-ok p-4 text-center"><div class="t-ok flex justify-center"><${Ic} n="checkc" s=${34}/></div><p class="font-semibold t-ok mt-1">${ok?"Vous êtes à l’heure ! +1 série":"Pointage enregistré — "+checked.status}</p><p class="text-xs mu mt-1">${checked.method==="Manuel"?"Marqué par le professeur":"Vérifié par "+checked.method}</p></div>`:
+    ${checked?h`<div class="pop panel-ok p-4 text-center"><${Gi} n="checkc" t="emerald" s=${56} z=${28} cls="mx-auto"/><p class="font-semibold t-ok mt-2">${ok?"Vous êtes à l’heure ! +1 série":"Pointage enregistré — "+checked.status}</p><p class="text-xs mu mt-1">${checked.method==="Manuel"?"Marqué par le professeur":"Vérifié par "+checked.method}</p></div>`:
     h`<div class="space-y-4">
      ${sc==="idle"?h`<button disabled=${absent} onClick=${scan} class="btn b-gold w-full py-3.5 text-base"><${Ic} n="camera" s=${20}/>Scanner le QR Code du professeur</button>`:
       h`<div class=${"relative cam overflow-hidden "+(sc==="ok"?"h-52 grid place-items-center":"")}>
        ${sc==="cam"&&h`<div class="p-2 space-y-2"><${QrScanner} onDecode=${onDecode} onNoCamera=${m=>{setNoCam(m);setSc("nocam")}}/><p class=${"text-xs text-center "+(scanErr?"t-bad":"mu")}>${scanErr||"Pointez la caméra vers le QR Code du professeur"}</p><button onClick=${()=>setSc("idle")} class="btn b-ghost w-full text-xs">Annuler</button></div>`}
-       ${sc==="nocam"&&h`<div class="p-4 space-y-3 text-center"><div class="mu flex justify-center"><${Ic} n="cameraoff" s=${28}/></div><p class="text-sm t-w">${noCam}</p><p class="text-xs mu">Option de secours : simulation du scan.</p><button onClick=${()=>run("Scan QR (simulation)")} class="btn b-gold w-full">Simuler le scan</button><button onClick=${scan} class="btn b-ghost w-full text-xs">Réessayer la caméra</button></div>`}
-       ${sc==="ok"&&h`<div class="pop absolute inset-0 grid place-items-center ok-solid rounded-xl"><div class="text-center t-w"><svg viewBox="0 0 24 24" class="w-20 h-20 mx-auto" fill="none" stroke="#fff" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path class="draw" d="M5 12.5l4.5 4.5L19 7.5"/></svg><p class="font-semibold">Scan réussi</p></div><span class="burst"></span></div>`}</div>`}
+       ${sc==="nocam"&&h`<div class="p-4 space-y-3 text-center"><${Gi} n="cameraoff" t="slate" s=${48} z=${24} cls="mx-auto"/><p class="text-sm t-w">${noCam}</p><p class="text-xs mu">Option de secours : simulation du scan.</p><button onClick=${()=>run("Scan QR (simulation)")} class="btn b-gold w-full">Simuler le scan</button><button onClick=${scan} class="btn b-ghost w-full text-xs">Réessayer la caméra</button></div>`}
+       ${sc==="ok"&&h`<div class="pop absolute inset-0 grid place-items-center ok-solid rounded-xl"><div class="text-center t-w"><svg viewBox="0 0 24 24" class="w-20 h-20 mx-auto" fill="none" stroke="#fff" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round"><path class="draw" d="M5 12.5l4.5 4.5L19 7.5"/></svg><p class="font-semibold">Scan réussi</p></div><span class="burst"></span></div>`}</div>`}
      ${absent&&h`<p class="text-xs t-bad text-center">${closed?"Session clôturée par le professeur.":"Fenêtre fermée."} <button onClick=${goJ} class="underline font-semibold">Déposer un justificatif</button></p>`}
      <div class="border-t ln pt-4"><p class="text-xs mu mb-2">Pas de caméra ? Saisissez le code PIN à 4 chiffres de la séance.</p>
       <div class="flex gap-2"><input inputMode="numeric" maxLength="4" placeholder="••••" value=${pin} onChange=${e=>{setPin(e.target.value.replace(/\D/g,"").slice(0,4));setPinErr(false)}} class="text-center font-mono tracking-widest"/><button disabled=${absent||sc!=="idle"||pin.length<4} onClick=${()=>{const p=Math.floor(now/PER);pin===pinFor(p)?run("Code PIN"):setPinErr(pin===pinFor(p-1)?"Ce code a expiré (il change toutes les 15 s). Saisissez le nouveau code.":"Code incorrect. Demandez le code au professeur.")}} class="btn b-gold">Valider</button></div>
@@ -236,11 +237,11 @@ function Prof({now,sess,roster,setMark,toggleClose,pinFor}){
 }
 
 function Welcome({pick}){
-  const RL=[["student","grad","Espace Étudiant","Scannez le QR du professeur, suivez votre série et vos trajets."],["prof","board","Espace Professeur","Projetez le QR et le PIN, suivez les présences en direct."],["admin","shield","Espace Administration","Analyses globales, alertes précoces et justificatifs."]];
+  const RL=[["student","grad","gold","Espace Étudiant","Scannez le QR du professeur, suivez votre série et vos trajets."],["prof","board","emerald","Espace Professeur","Projetez le QR et le PIN, suivez les présences en direct."],["admin","shield","blue","Espace Administration","Analyses globales, alertes précoces et justificatifs."]];
   return h`<div class="min-h-screen grid place-items-center px-4 py-10"><div class="max-w-3xl w-full text-center">
-   <div class="flex justify-center mb-6"><${Logo} size=${84}/></div>
+   <div class="mb-6"><${Logo}/></div>
    <h1 class="text-3xl font-semibold">Bienvenue sur OnTime</h1><p class="mu mt-2 mb-8">Choisissez votre espace pour commencer.</p>
-   <div class="grid gap-4 sm:grid-cols-3">${RL.map(([k,i,t,d])=>h`<button key=${k} onClick=${()=>pick(k)} class="card p-6 text-left transition hover:-translate-y-0.5" style=${{cursor:"pointer"}}><span class="ico-sm mb-4" style=${{width:"44px",height:"44px"}}><${Ic} n=${i} s=${22}/></span><p class="font-semibold">${t}</p><p class="text-sm mu mt-1">${d}</p><p class="text-sm t-gold font-semibold mt-4 inline-flex items-center gap-1.5">Entrer<${Ic} n="right" s=${15}/></p></button>`)}</div></div></div>`;
+   <div class="grid gap-4 sm:grid-cols-3">${RL.map(([k,i,t,ti,d])=>h`<button key=${k} onClick=${()=>pick(k)} class="card p-6 text-left" style=${{cursor:"pointer"}}><div class="mb-4"><${Gi} n=${i} t=${t} s=${52} z=${26}/></div><p class="font-semibold">${ti}</p><p class="text-sm mu mt-1">${d}</p><p class="text-sm t-gold font-semibold mt-4 inline-flex items-center gap-1.5">Entrer<${Ic} n="right" s=${15}/></p></button>`)}</div></div></div>`;
 }
 
 const MODES=[["Tram / Bus","tram"],["Vélo","bike"],["Voiture","car"],["À pied","walk"]];
@@ -250,11 +251,11 @@ function Commute({now,start,checked}){
   const total=(+mins||0)+5;const leave=start-total*60000+snooze*60000;const tl=leave-now;const lateBy=Math.ceil(Math.max(0,-tl)/60000);
   return h`<div class="card p-5 max-w-xl space-y-4"><h2 class="text-xl font-semibold">Planificateur de départ</h2>
    <div class=${"p-5 text-center "+(checked?"panel-ok":tl>0?"panel-gold":"panel-bad")}>
-    ${checked?h`<p class="font-semibold t-ok inline-flex items-center gap-2"><${Ic} n="checkc" s=${20}/>Vous êtes déjà arrivé(e), bravo !</p>`:h`
+    ${checked?h`<div class="flex flex-col items-center gap-2"><${Gi} n="checkc" t="emerald" s=${48} z=${24}/><p class="font-semibold t-ok">Vous êtes déjà arrivé(e), bravo !</p></div>`:h`
     <p class="eyebrow">${tl>0?"Partez à":"Vous auriez dû partir à"}</p>
     <p class=${"text-5xl font-semibold tabular-nums "+(tl>0?"t-gold":"t-bad")}>${T(leave)}</p>
     <p class="text-sm mt-1">${tl>0?"dans "+mmss(tl):"Partez maintenant : retard probable d’environ "+lateBy+" min"}</p>`}</div>
-   <div class="grid grid-cols-4 gap-2">${MODES.map(([k,i],n)=>h`<button key=${k} onClick=${()=>setMode(n)} class=${"chip "+(n===mode?"on":"")}><div class="flex justify-center mb-1"><${Ic} n=${i} s=${22}/></div>${k}</button>`)}</div>
+   <div class="grid grid-cols-4 gap-2">${MODES.map(([k,i],n)=>h`<button key=${k} onClick=${()=>setMode(n)} class=${"chip "+(n===mode?"on":"")}><div class="flex justify-center mb-1.5"><${Gi} n=${i} t=${n===mode?"gold":"slate"} s=${40} z=${20}/></div>${k}</button>`)}</div>
    <label class="block text-xs mu font-semibold">Durée de mon trajet (min)<div class="mt-1"><input type="number" min="1" value=${mins} onChange=${e=>setMins(e.target.value)}/></div></label>
    <p class="text-xs mu">Trajet ${+mins||0} min + 5 min de marge = ${total} min avant la séance.</p>
    <button onClick=${()=>setSnooze(snooze+5)} class="btn b-ghost w-full"><${Ic} n="clock" s=${16}/>Reporter le rappel de 5 min</button></div>`;
@@ -265,14 +266,14 @@ function Rewards({streak,score,hist,rank,meId,points,buys,buy,subjects}){
   const [sub,setSub]=useState("");const [msg,setMsg]=useState("");
   const days=hist.slice(-21);const DC={ok:"d-ok",late:"d-late",absent:"d-absent"};
   return h`<div class="grid gap-4 md:grid-cols-5"><div class="space-y-4 md:col-span-3">
-   <div class="grid grid-cols-2 gap-4"><div class="card p-5 text-center"><div class="t-gold flex justify-center"><${Ic} n="flame" s=${30}/></div><p class="text-4xl font-semibold t-gold mt-1">${points}</p><p class="text-xs mu font-semibold mt-1">Points Streak</p><p class="text-[11px] mu mt-1">Série en cours : ${streak} à l’heure d’affilée</p></div>
-    <div class="card p-5 text-center"><div class="relative w-20 h-20 mx-auto"><svg viewBox="0 0 36 36" class="w-20 h-20 -rotate-90"><circle cx="18" cy="18" r="15.9" fill="none" stroke="currentColor" class="mu opacity-20" stroke-width="3.5"/><circle cx="18" cy="18" r="15.9" fill="none" stroke="#D4AF37" stroke-width="3.5" stroke-linecap="round" stroke-dasharray=${score+" 100"}/></svg><span class="absolute inset-0 grid place-items-center text-xl font-semibold">${score}%</span></div><p class="text-xs mu font-semibold mt-2">Score de fiabilité</p></div></div>
+   <div class="grid grid-cols-2 gap-4"><div class="card p-5 text-center"><${Gi} n="flame" t="amber" s=${56} z=${28} cls="mx-auto"/><p class="text-4xl font-semibold t-gold mt-2">${points}</p><p class="text-xs mu font-semibold mt-1">Points Streak</p><p class="text-[11px] mu mt-1">Série en cours : ${streak} à l’heure d’affilée</p></div>
+    <div class="card p-5 text-center"><div class="relative w-20 h-20 mx-auto"><svg viewBox="0 0 36 36" class="w-20 h-20 -rotate-90" style=${{filter:"drop-shadow(0 0 8px rgba(212,175,55,.45))"}}><circle cx="18" cy="18" r="15.9" fill="none" stroke="currentColor" class="mu opacity-20" strokeWidth="3.5"/><circle cx="18" cy="18" r="15.9" fill="none" stroke="#D4AF37" strokeWidth="3.5" strokeLinecap="round" strokeDasharray=${score+" 100"}/></svg><span class="absolute inset-0 grid place-items-center text-xl font-semibold">${score}%</span></div><p class="text-xs mu font-semibold mt-2">Score de fiabilité</p></div></div>
    <div class="card p-5"><div class="flex justify-between mb-3"><h3 class="font-semibold">Badges</h3><span class="text-xs mu">${BADGES.filter(b=>streak>=b[3]).length}/${BADGES.length} débloqués</span></div>
-    <div class="grid grid-cols-3 sm:grid-cols-5 gap-3">${BADGES.map(([e,n,d,t])=>{const on=streak>=t;return h`<div key=${n} class=${"rounded-xl p-3 text-center border "+(on?"panel-gold":"panel opacity-60")}><div class=${"flex justify-center "+(on?"t-gold":"mu")}><${Ic} n=${e} s=${24}/></div><p class="text-xs font-semibold mt-1.5">${n}</p><p class="text-[10px] mu">${on?"Débloqué":d}</p></div>`})}</div></div>
+    <div class="grid grid-cols-3 sm:grid-cols-5 gap-3">${BADGES.map(([e,n,d,t])=>{const on=streak>=t;return h`<div key=${n} class=${"rounded-xl p-3 text-center border "+(on?"panel-gold":"panel")}><${Gi} n=${e} t=${on?"gold":"slate"} s=${44} z=${22} dim=${!on} cls="mx-auto"/><p class="text-xs font-semibold mt-2">${n}</p><p class="text-[10px] mu">${on?"Débloqué":d}</p></div>`})}</div></div>
    <div class="card p-5"><h3 class="font-semibold mb-3">Mes dernières séances</h3>${days.length===0?h`<p class="text-sm mu">Aucune séance enregistrée pour le moment.</p>`:h`<div class="grid grid-cols-7 gap-1.5">${days.map((d,i)=>h`<div key=${i} class=${"aspect-square rounded-md "+DC[d]} title=${{ok:"À l’heure",late:"En retard",absent:"Absent"}[d]}></div>`)}</div>`}</div></div>
    <div class="md:col-span-2 space-y-4"><div class="card p-5 space-y-3"><div class="flex justify-between items-center gap-2"><h3 class="font-semibold inline-flex items-center gap-2"><${Ic} n="bag" s=${18}/>Boutique Récompenses</h3><${Pill} c="tn-gold" i="flame">${points}<//></div><p class="text-xs mu">+10 points à chaque pointage à l’heure.</p>
-    <div class="panel p-3 space-y-2"><div class="flex justify-between items-center gap-2"><div class="flex items-center gap-3"><span class="ico-sm"><${Ic} n="coffee" s=${18}/></span><div><p class="text-sm font-semibold">1 café offert</p><p class="text-xs mu">1 200 points · ticket utilisable à la cafétéria</p></div></div><button disabled=${points<1200} onClick=${()=>setMsg(buy("cafe")?"Ticket café généré : voir « Mes tickets et bonus ».":"")} class="btn text-xs b-gold">Échanger</button></div><div class="bar"><div class="fill" style=${{width:Math.min(100,points/12)+"%"}}></div></div></div>
-    <div class="panel p-3 space-y-2"><div class="flex items-center gap-3"><span class="ico-sm"><${Ic} n="grad" s=${18}/></span><div><p class="text-sm font-semibold">+1 point bonus sur une matière</p><p class="text-xs mu">2 500 points · matière de votre choix</p></div></div>
+    <div class="panel p-3 space-y-2"><div class="flex justify-between items-center gap-2"><div class="flex items-center gap-3"><${Gi} n="coffee" t="amber" s=${40} z=${20}/><div><p class="text-sm font-semibold">1 café offert</p><p class="text-xs mu">1 200 points · ticket utilisable à la cafétéria</p></div></div><button disabled=${points<1200} onClick=${()=>setMsg(buy("cafe")?"Ticket café généré : voir « Mes tickets et bonus ».":"")} class="btn text-xs b-gold">Échanger</button></div><div class="bar"><div class="fill" style=${{width:Math.min(100,points/12)+"%"}}></div></div></div>
+    <div class="panel p-3 space-y-2"><div class="flex items-center gap-3"><${Gi} n="grad" t="blue" s=${40} z=${20}/><div><p class="text-sm font-semibold">+1 point bonus sur une matière</p><p class="text-xs mu">2 500 points · matière de votre choix</p></div></div>
      <select value=${sub} onChange=${e=>setSub(e.target.value)}><option value="">${subjects.length?"Choisir une matière":"Aucune matière disponible"}</option>${subjects.map(x=>h`<option key=${x}>${x}</option>`)}</select>
      <button disabled=${points<2500||!sub} onClick=${()=>{if(buy("bonus",sub)){setMsg("Bonus validé sur "+sub+".");setSub("")}}} class="btn w-full text-xs b-gold">Échanger 2 500 points</button><div class="bar"><div class="fill" style=${{width:Math.min(100,points/25)+"%"}}></div></div></div>
     ${msg&&h`<p class="text-xs t-ok font-medium inline-flex items-center gap-1.5"><${Ic} n="check" s=${14}/>${msg}</p>`}</div>
@@ -290,10 +291,10 @@ function Admin({users,entries,justifs,agg,goJ}){
   const byH={};entries.forEach(e=>{const k=new Date(e.ts).getHours();byH[k]=(byH[k]||0)+1});const slots=Object.entries(byH).sort((a,b)=>a[0]-b[0]);const max=Math.max(1,...slots.map(x=>x[1]));
   const tot=agg.ok+agg.late+agg.absent;
   return h`<div class="space-y-4"><div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-   ${[["Taux de présence",tot?Math.round((agg.ok+agg.late)/tot*100)+"%":"—","t-ok",tot+" pointage(s)"],["Retards",String(agg.late),"t-late","Total enregistré"],["Personnes à risque",String(risky.length),"t-bad","Limite : "+LIMIT+" absences"],["Justificatifs en attente",String(pend),"t-gold","À examiner"]].map(([l,v,c,s])=>h`<div key=${l} class="card p-4"><p class="text-xs mu font-semibold">${l}</p><p class=${"text-3xl font-semibold mt-1 "+c}>${v}</p><p class="text-xs mu">${s}</p></div>`)}</div>
+   ${[["Taux de présence",tot?Math.round((agg.ok+agg.late)/tot*100)+"%":"—","t-ok",tot+" pointage(s)","checkc","emerald"],["Retards",String(agg.late),"t-late","Total enregistré","clock","amber"],["Personnes à risque",String(risky.length),"t-bad","Limite : "+LIMIT+" absences","warn","rose"],["Justificatifs en attente",String(pend),"t-gold","À examiner","clip","gold"]].map(([l,v,c,s,i,tn])=>h`<div key=${l} class="card p-4 flex items-start justify-between gap-2"><div class="min-w-0"><p class="text-xs mu font-semibold">${l}</p><p class=${"text-3xl font-semibold mt-1 "+c}>${v}</p><p class="text-xs mu">${s}</p></div><${Gi} n=${i} t=${tn} s=${40} z=${20}/></div>`)}</div>
    <div class="grid gap-4 lg:grid-cols-5"><div class="card p-5 lg:col-span-3"><div class="flex justify-between mb-4"><h3 class="font-semibold">Retards et absences par heure</h3><span class="text-xs mu">nombre d’incidents</span></div>
     ${slots.length===0?h`<p class="text-sm mu text-center py-12">Aucune donnée pour le moment.</p>`:h`<div class="flex items-end gap-2 h-44">${slots.map(([t,v])=>h`<div key=${t} class="flex-1 flex flex-col items-center justify-end h-full gap-1"><span class="text-xs font-semibold">${v}</span><div class=${"w-full rounded-t-md "+(v===max?"bv-hi":"bv-lo")} style=${{height:v/max*80+"%"}}></div><span class="text-[11px] mu">${t}h</span></div>`)}</div>`}</div>
-   <div class="card p-5 lg:col-span-2"><h3 class="font-semibold mb-3 inline-flex items-center gap-2"><span class="t-late inline-flex"><${Ic} n="warn" s=${18}/></span>Alertes précoces</h3>
+   <div class="card p-5 lg:col-span-2"><h3 class="font-semibold mb-3 inline-flex items-center gap-2"><${Ic} n="warn" s=${18} g="amber"/>Alertes précoces</h3>
     ${risky.length===0&&h`<p class="text-sm mu">Personne près du seuil.</p>`}
     ${risky.map(p=>h`<div key=${p.id} class="py-2.5 border-b ln last:border-0"><div class="flex justify-between items-center gap-2"><div><p class="text-sm font-semibold">${p.n}</p><p class=${"text-xs "+(p.a>=LIMIT?"t-bad":"t-late")}>${p.a}/${LIMIT} absences non justifiées</p></div>
      <button disabled=${sent[p.id]} onClick=${()=>setSent({...sent,[p.id]:1})} class=${"btn text-xs "+(sent[p.id]?"b-ghost":"b-gold")}><${Ic} n=${sent[p.id]?"check":"send"} s=${14}/>${sent[p.id]?"Rappel envoyé":"Envoyer un rappel"}</button></div></div>`)}</div></div>
@@ -359,10 +360,10 @@ function Justifs({me,entries,justifs,add}){
    <label class="block text-xs mu font-semibold">Commentaire<div class="mt-1"><textarea rows="3" value=${f.comment} onChange=${e=>setF({...f,comment:e.target.value})} placeholder="Précisions pour l’administration…"></textarea></div></label>
    <div class="space-y-2"><p class="text-xs mu font-semibold">Document justificatif</p>
     <div class="drop"><input key=${justifs.length} type="file" accept="image/*,.pdf" onChange=${pick} aria-label="Choisir un document justificatif" class="absolute inset-0 w-full h-full opacity-0" style=${{cursor:"pointer"}}/>
-     <div class="ico-lg" style=${{width:"46px",height:"46px"}}><${Ic} n="upload" s=${22}/></div>
+     <${Gi} n="upload" t="gold" s=${56} z=${26} cls="mx-auto mb-3"/>
      <p class="text-sm font-semibold">Déposez un fichier ou <span class="t-gold underline">parcourez</span></p>
      <p class="text-xs mu mt-1">PDF (65 Ko max) ou photo · 10 Mo max · les images sont compressées automatiquement</p></div>
-    ${f.file&&h`<div class="panel p-3 flex items-center gap-3"><span class="ico-sm"><${Ic} n=${/^image\//.test(f.mime)?"image":"file"} s=${18}/></span><div class="min-w-0 flex-1"><p class="text-sm font-medium truncate">${f.file}</p><p class="text-xs mu">${f.url?"Fichier prêt à l’envoi":"Lecture du fichier…"}</p></div>${f.url?h`<${Pill} c=${TONE.ok} i="check">Prêt<//>`:h`<${Pill} c=${TONE.late} i="clock">Lecture<//>`}</div>`}
+    ${f.file&&h`<div class="panel p-3 flex items-center gap-3"><${Gi} n=${/^image\//.test(f.mime)?"image":"file"} t=${/^image\//.test(f.mime)?"blue":"rose"} s=${40} z=${20}/><div class="min-w-0 flex-1"><p class="text-sm font-medium truncate">${f.file}</p><p class="text-xs mu">${f.url?"Fichier prêt à l’envoi":"Lecture du fichier…"}</p></div>${f.url?h`<${Pill} c=${TONE.ok} i="check">Prêt<//>`:h`<${Pill} c=${TONE.late} i="clock">Lecture<//>`}</div>`}
     ${f.url&&/^image\//.test(f.mime)&&h`<img src=${f.url} alt="Aperçu du justificatif" class="max-h-40 rounded-xl border ln"/>`}
     ${busy&&h`<div class="bar"><div class="fill" style=${{animation:"upl 1.1s linear forwards"}}></div></div>`}</div>
    <button disabled=${busy} onClick=${send} class="btn w-full b-gold py-3"><${Ic} n="send" s=${16}/>${busy?"Envoi en cours…":"Envoyer le justificatif"}</button>`}
@@ -415,7 +416,7 @@ function Absences({users,entries,justifs,decide}){
   const c=k=>justifs.filter(j=>j.s===k).length;const list=justifs.filter(j=>flt==="all"||j.s===flt);
   const rows=entries.filter(e=>(ty==="Tous"||e.type===ty)&&(jf==="Tous"||lab(e)===jf));const auto={width:"auto"};
   return h`<div class="space-y-4"><div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-   ${[["En attente",c("pending"),"t-late"],["Validés",c("approved"),"t-ok"],["Refusés",c("rejected"),"t-bad"],["Non justifiés",entries.filter(e=>!jOf(e.id)).length,"t-gold"]].map(([l,v,t])=>h`<div key=${l} class="card p-4"><p class="text-xs mu font-semibold">${l}</p><p class=${"text-3xl font-semibold mt-1 "+t}>${v}</p></div>`)}</div>
+   ${[["En attente",c("pending"),"t-late","clock","amber"],["Validés",c("approved"),"t-ok","check","emerald"],["Refusés",c("rejected"),"t-bad","x","rose"],["Non justifiés",entries.filter(e=>!jOf(e.id)).length,"t-gold","file","gold"]].map(([l,v,t,i,tn])=>h`<div key=${l} class="card p-4 flex items-start justify-between gap-2"><div><p class="text-xs mu font-semibold">${l}</p><p class=${"text-3xl font-semibold mt-1 "+t}>${v}</p></div><${Gi} n=${i} t=${tn} s=${40} z=${20}/></div>`)}</div>
    <div class="card p-5"><div class="flex justify-between items-center gap-2 flex-wrap mb-3"><h3 class="font-semibold inline-flex items-center gap-2"><${Ic} n="clip" s=${18}/>Justificatifs reçus <span class="text-xs mu font-normal">· temps réel</span></h3>
     <div class="flex gap-1 flex-wrap">${[["pending","En attente"],["approved","Validés"],["rejected","Refusés"],["all","Tous"]].map(([k,l])=>h`<button key=${k} onClick=${()=>setFlt(k)} class=${"btn text-xs px-2.5 py-1.5 "+(flt===k?"b-gold":"b-ghost")}>${l}</button>`)}</div></div>
     ${list.length===0&&h`<p class="text-sm mu text-center py-4">Aucun justificatif dans cette catégorie.</p>`}
@@ -442,7 +443,7 @@ function Absences({users,entries,justifs,decide}){
 
 function Ranking({users,streakOf}){
   const L=users.filter(u=>u.role==="Étudiant"&&u.status==="Actif").map(u=>({u,s:streakOf(u.id)})).sort((a,b)=>b.s-a.s||a.u.name.localeCompare(b.u.name));const mx=Math.max(1,...L.map(x=>x.s));
-  return h`<div class="card p-5"><h3 class="font-semibold mb-1 inline-flex items-center gap-2"><${Ic} n="trophy" s=${18}/>Classement des plus assidus</h3><p class="text-xs mu mb-3">Solde de points Streak (+10 par pointage à l’heure) · en direct</p>${L.length===0&&h`<p class="text-sm mu">Aucun étudiant actif.</p>`}
+  return h`<div class="card p-5"><h3 class="font-semibold mb-1 inline-flex items-center gap-2"><${Ic} n="trophy" s=${18} g="gold"/>Classement des plus assidus</h3><p class="text-xs mu mb-3">Solde de points Streak (+10 par pointage à l’heure) · en direct</p>${L.length===0&&h`<p class="text-sm mu">Aucun étudiant actif.</p>`}
    ${L.map(({u,s},i)=>h`<div key=${u.id} class="flex items-center gap-3 py-1.5"><span class=${"rk "+(i<3?"rk"+(i+1):"")}>${i+1}</span><span class="w-36 text-sm font-semibold truncate">${u.name}</span><div class="flex-1 bar"><div class="fill" style=${{width:s/mx*100+"%"}}></div></div><${Pill} c=${SC(s)} i="flame">${s}<//></div>`)}</div>`;
 }
 
@@ -460,7 +461,7 @@ function Login({role,users,onLogin,back}){
     onLogin(f.id)};
   const key=e=>{if(e.key==="Enter")submit()};
   return h`<div class="min-h-screen grid place-items-center px-4 py-10"><div class="card p-6 sm:p-8 w-full max-w-sm space-y-5">
-   <div class="text-center"><div class="flex justify-center mb-5"><${Logo} size=${76}/></div><h1 class="text-xl font-semibold">Connexion</h1><p class="text-sm mu mt-1 inline-flex items-center gap-1.5"><${Ic} n=${SPACE[role][0]} s=${15}/>${SPACE[role][1]}</p></div>
+   <div class="text-center"><div class="mb-5"><${Logo}/></div><h1 class="text-xl font-semibold">Connexion</h1><p class="text-sm mu mt-1 inline-flex items-center gap-1.5"><${Ic} n=${SPACE[role][0]} s=${15} g="gold"/>${SPACE[role][1]}</p></div>
    <label class="block text-xs mu font-semibold">Identifiant<div class="mt-1"><input value=${u} onChange=${e=>{setU(e.target.value);setErr("")}} onKeyDown=${key} placeholder="Identifiant" autoCapitalize="none" autoComplete="username"/></div></label>
    <label class="block text-xs mu font-semibold">Mot de passe<div class="mt-1 flex gap-2"><input type=${show?"text":"password"} value=${pw} onChange=${e=>{setPw(e.target.value);setErr("")}} onKeyDown=${key} placeholder="••••••••" autoComplete="current-password"/><button onClick=${()=>setShow(!show)} class="btn b-ghost px-3" aria-label=${show?"Masquer le mot de passe":"Afficher le mot de passe"}><${Ic} n=${show?"eyeoff":"eye"} s=${18}/></button></div></label>
    ${err&&h`<p class="text-xs t-bad font-medium inline-flex items-center gap-1.5"><${Ic} n="warn" s=${14}/>${err}</p>`}
@@ -479,7 +480,7 @@ function Users({users,setUsers,meId,streakOf}){
     if(users.some(x=>x.id!==d.id&&x.user.toLowerCase()===d.user.toLowerCase()))return setErr("Cet identifiant existe déjà.");
     setUsers(d.id?users.map(x=>x.id===d.id?{...x,...d}:x):[...users,{...d,id:"u"+Date.now()}]);setM(null)};
   const auto={width:"auto"};const self=m&&m.id===meId;
-  return h`<div class="card p-5"><h3 class="font-semibold mb-1">Base de données Utilisateurs</h3><p class="text-xs mu mb-4">Les comptes créés ici peuvent se connecter immédiatement.</p>
+  return h`<div><div class="card p-5"><h3 class="font-semibold mb-1">Base de données Utilisateurs</h3><p class="text-xs mu mb-4">Les comptes créés ici peuvent se connecter immédiatement.</p>
    <div class="flex flex-wrap items-center gap-2 mb-3"><div class="flex-1 min-w-[180px] relative"><span class="mu absolute" style=${{left:"12px",top:"50%",transform:"translateY(-50%)",pointerEvents:"none"}}><${Ic} n="search" s=${16}/></span><input style=${{paddingLeft:"2.4rem"}} placeholder="Rechercher un nom ou un identifiant…" value=${q} onChange=${e=>setQ(e.target.value)}/></div>
     <select style=${auto} value=${rf} onChange=${e=>setRf(e.target.value)}>${["Tous","Étudiant","Professeur","Admin"].map(r=>h`<option key=${r} value=${r}>${r==="Tous"?"Tous les rôles":r}</option>`)}</select>
     <select style=${auto} value=${sf} onChange=${e=>setSf(e.target.value)}>${["Tous","Actif","Suspendu"].map(r=>h`<option key=${r} value=${r}>${r==="Tous"?"Tous les statuts":r}</option>`)}</select>
@@ -491,7 +492,7 @@ function Users({users,setUsers,meId,streakOf}){
     <td class="pr-3 whitespace-nowrap">${u.role==="Étudiant"?h`<${Pill} c=${SC(streakOf(u.id))} i="flame">${streakOf(u.id)}<//>`:h`<span class="mu">—</span>`}</td>
     <td class="pr-3"><${Pill} c=${u.status==="Actif"?TONE.ok:TONE.bad}>${u.status}<//></td>
     <td class="text-right whitespace-nowrap"><button onClick=${()=>open(u)} class="btn b-ghost text-xs px-2.5 py-1.5 mr-1"><${Ic} n="edit" s=${14}/>Modifier</button><button disabled=${u.id===meId} onClick=${()=>setDel(u)} class="btn text-xs px-2.5 py-1.5 b-soft-bad"><${Ic} n="trash" s=${14}/>Supprimer</button></td></tr>`)}</tbody></table>
-   ${list.length===0&&h`<p class="text-sm mu text-center py-6">Aucun utilisateur trouvé.</p>`}</div>
+   ${list.length===0&&h`<p class="text-sm mu text-center py-6">Aucun utilisateur trouvé.</p>`}</div></div>
    ${m&&h`<div class="ov"><div class="card p-5 w-full max-w-md space-y-3 pop"><h3 class="font-semibold">${m.id?"Modifier l’utilisateur":"Ajouter un utilisateur"}</h3>
     <label class="block text-xs mu font-semibold">Nom complet<div class="mt-1"><input value=${m.name} onChange=${e=>setM({...m,name:e.target.value})}/></div></label>
     <div class="grid grid-cols-2 gap-3"><label class="block text-xs mu font-semibold">Rôle<div class="mt-1"><select disabled=${self} value=${m.role} onChange=${e=>setM({...m,role:e.target.value})}>${["Étudiant","Professeur","Admin"].map(r=>h`<option key=${r}>${r}</option>`)}</select></div></label>
@@ -506,7 +507,7 @@ function Users({users,setUsers,meId,streakOf}){
 
 function Rewds({users,buys}){
   const nm=id=>(users.find(u=>u.id===id)||{name:"Compte supprimé"}).name;
-  return h`<div class="card p-5"><h3 class="font-semibold mb-1 inline-flex items-center gap-2"><${Ic} n="gift" s=${18}/>Récompenses échangées</h3><p class="text-xs mu mb-3">${buys.filter(b=>b.kind==="cafe").length} café(s) · ${buys.filter(b=>b.kind==="bonus").length} bonus validé(s)</p>
+  return h`<div class="card p-5"><h3 class="font-semibold mb-1 inline-flex items-center gap-2"><${Ic} n="gift" s=${18} g="gold"/>Récompenses échangées</h3><p class="text-xs mu mb-3">${buys.filter(b=>b.kind==="cafe").length} café(s) · ${buys.filter(b=>b.kind==="bonus").length} bonus validé(s)</p>
    ${buys.length===0&&h`<p class="text-sm mu text-center py-6">Aucun échange pour le moment.</p>`}
    <div class="overflow-x-auto">${buys.length>0&&h`<table class="w-full text-sm tbl" style=${{minWidth:"560px"}}><thead><tr class="text-left">${["Étudiant","Récompense","Détail","Coût","Date"].map(x=>h`<th key=${x} class="pr-3">${x}</th>`)}</tr></thead><tbody>
    ${buys.map(b=>h`<tr key=${b.id} class="border-t ln"><td class="py-2.5 pr-3 font-semibold">${nm(b.uid)}</td><td class="pr-3"><span class="inline-flex items-center gap-2"><${Ic} n=${b.kind==="cafe"?"coffee":"grad"} s=${15}/>${b.kind==="cafe"?"Café offert":"+1 point bonus"}</span></td><td class="pr-3">${b.kind==="cafe"?h`<span class="font-mono text-xs">${b.code}</span>`:b.subj+" · validé"}</td><td class="pr-3 whitespace-nowrap">${b.cost} points</td><td class="whitespace-nowrap">${DL(b.ts)}</td></tr>`)}</tbody></table>`}</div></div>`;
@@ -565,8 +566,8 @@ function App(){
   const rank=studs.map(u=>({id:u.id,n:u.name,s:pts(u.id)})).sort((a,b)=>b.s-a.s);
   const TABS=[["checkin","Pointage","pin"],["commute","Trajet","tram"],["rewards","Série","flame"],["just","Justificatifs","clip"]];
   const nameOf=x=>x?(users.find(u=>u.id===x.profId)||{name:"Professeur"}).name:"";
-  return h`<${Shell}><div class="min-h-screen pb-24 sm:pb-8"><header class="hdr sticky top-0 z-20 backdrop-blur border-b ln">
-   <div class="max-w-5xl mx-auto px-4 py-2.5 flex items-center gap-3"><div class="flex items-center gap-3"><${Logo} size=${38}/><span class="hidden md:block w-px h-7" style=${{background:"var(--ln)"}}></span><span class="hidden md:block font-semibold tracking-tight">OnTime</span></div>
+  return h`<${Shell}><div class="min-h-screen pb-24 sm:pb-8"><header class="hdr sticky top-0 z-20 border-b ln">
+   <div class="max-w-5xl mx-auto px-4 py-2 flex items-center gap-3"><div class="flex items-center gap-3"><${Logo} nav=${1}/><span class="hidden md:block w-px h-7" style=${{background:"var(--ln)"}}></span><span class="hidden md:block font-semibold tracking-tight">OnTime</span></div>
     ${stu&&h`<nav class="hidden sm:flex gap-1 ml-2">${TABS.map(([k,l,i])=>h`<button key=${k} onClick=${()=>setTab(k)} class=${"btn "+(tab===k?"b-gold":"b-flat")}><${Ic} n=${i} s=${16}/>${l}</button>`)}</nav>`}
     <div class="ml-auto flex items-center gap-2 text-sm min-w-0"><div class="text-right leading-tight min-w-0"><p class="font-semibold text-sm truncate">${cur.name}</p><p class="text-[11px] mu inline-flex items-center gap-1"><${Ic} n=${SPACE[role][0]} s=${11}/>${cur.role}</p></div>${stu&&h`<${Pill} c="tn-gold" i="flame">${pts(uid)}<//>`}
      <button onClick=${logout} class="btn b-ghost text-xs px-3 py-2" aria-label="Déconnexion"><${Ic} n="logout" s=${15}/><span class="hidden sm:inline">Déconnexion</span></button></div></div></header>
@@ -577,7 +578,7 @@ function App(){
     ${stu&&tab==="just"&&h`<${Justifs} me=${uid} entries=${entries} justifs=${justifs} add=${addJ}/>`}
     ${role==="prof"&&h`<${Prof} now=${now} sess=${ps} roster=${roster} setMark=${setMark} toggleClose=${toggleClose} pinFor=${pinFor}/>`}
     ${role==="admin"&&h`<${AdminSpace} users=${users} setUsers=${setUsers} meId=${cur.id} justifs=${justifs} decide=${decide} entries=${entries} streakOf=${pts} buys=${buys} agg=${agg} sessions=${sessions} setSessions=${setSessions} now=${now}/>`}</main>
-   ${stu&&h`<nav class="sm:hidden fixed bottom-0 inset-x-0 z-30 border-t ln grid grid-cols-4" style=${{background:"var(--card)",paddingBottom:"env(safe-area-inset-bottom,0px)"}}>
-    ${TABS.map(([k,l,i])=>h`<button key=${k} onClick=${()=>setTab(k)} class=${"py-2.5 text-xs font-semibold flex flex-col items-center gap-1 "+(tab===k?"t-gold":"mu")}><${Ic} n=${i} s=${20}/>${l}</button>`)}</nav>`}</div><//>`;
+   ${stu&&h`<nav class="botnav sm:hidden fixed bottom-0 inset-x-0 z-30 border-t ln grid grid-cols-4" style=${{paddingBottom:"env(safe-area-inset-bottom,0px)"}}>
+    ${TABS.map(([k,l,i])=>h`<button key=${k} onClick=${()=>setTab(k)} class=${"py-2.5 text-xs font-semibold flex flex-col items-center gap-1 "+(tab===k?"t-gold":"mu")}><${Ic} n=${i} s=${20} g=${tab===k?"gold":undefined}/>${l}</button>`)}</nav>`}</div><//>`;
 }
 export default App;

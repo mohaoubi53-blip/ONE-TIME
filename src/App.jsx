@@ -80,12 +80,13 @@ const Gi=({n,t="gold",s=44,z=22,cls="",dim})=>h`<span class=${"glass bg-gradient
 const CSS=`
 @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap');
 html,body{background:#04060A}
-.ot{--bg:#04060A;--card:#0B0F19;--ln:rgba(255,255,255,.09);--mu:#94A3B8;--gold:#C5A059;--gold2:#D4AF37;position:relative;isolation:isolate;min-height:100vh;color:#F1F5F9;background:radial-gradient(1000px 460px at 50% -120px,rgba(212,175,55,.22),transparent 68%),radial-gradient(700px 380px at 88% 0%,rgba(245,158,11,.07),transparent 70%),linear-gradient(180deg,#080B12 0%,#04060A 55%);font-family:'Manrope',Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;color-scheme:dark}
+.ot{--bg:#04060A;--card:#0B0F19;--ln:rgba(255,255,255,.09);--mu:#94A3B8;--gold:#C5A059;--gold2:#D4AF37;position:relative;isolation:isolate;display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;color:#F1F5F9;background:radial-gradient(1000px 460px at 50% -120px,rgba(212,175,55,.22),transparent 68%),radial-gradient(700px 380px at 88% 0%,rgba(245,158,11,.07),transparent 70%),linear-gradient(180deg,#080B12 0%,#04060A 55%);font-family:'Manrope',Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;color-scheme:dark}
 .ot::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:radial-gradient(ellipse 85% 65% at 50% 0%,#000 25%,transparent 80%);mask-image:radial-gradient(ellipse 85% 65% at 50% 0%,#000 25%,transparent 80%)}
 .ot::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 90% 60% at 50% 125%,rgba(0,0,0,.75),transparent 65%)}
 :where(.ot *),:where(.ot *)::before,:where(.ot *)::after{border-color:var(--ln)}
 .ot h1,.ot h2,.ot h3{letter-spacing:-.015em}
 .ot .ic{flex:none}
+.ot .foot{margin-top:auto;flex:none;letter-spacing:.01em}
 .ot .card{background:rgba(11,15,25,.8);-webkit-backdrop-filter:blur(40px);backdrop-filter:blur(40px);border:1px solid rgba(255,255,255,.1);border-radius:16px;box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 16px 40px -20px rgba(0,0,0,.85);transition:transform .25s cubic-bezier(.2,.8,.2,1),border-color .25s,box-shadow .25s}
 .ot .card:hover{border-color:rgba(212,175,55,.6);transform:translateY(-4px);box-shadow:0 1px 0 rgba(255,255,255,.07) inset,0 28px 60px -20px rgba(0,0,0,.95),0 0 40px -14px rgba(212,175,55,.3)}
 .ot .ov .card:hover{transform:none;border-color:rgba(255,255,255,.1);box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 16px 40px -20px rgba(0,0,0,.85)}
@@ -159,7 +160,10 @@ html,body{background:#04060A}
 .ot .burst{position:absolute;inset:0;box-shadow:0 0 0 0 rgba(255,255,255,.45);animation:burst .8s ease-out}
 @media (prefers-reduced-motion:reduce){.ot .pop,.ot .draw,.ot .burst{animation:none}.ot .draw{stroke-dashoffset:0}.ot .card{transition:none}.ot .card:hover{transform:none}}
 `;
-const Shell=({children})=>h`<div class="ot"><style>${CSS}</style><${Defs}/><div style=${{position:"relative"}}>${children}</div></div>`;
+
+/* ───────── Pied de page ───────── */
+const Footer=({nav})=>h`<footer class=${"foot w-full border-t border-white/10 px-4 pt-4 text-center text-xs mu "+(nav?"pb-24 sm:pb-5":"pb-5")} style=${nav?undefined:{paddingBottom:"calc(1.25rem + env(safe-area-inset-bottom,0px))"}}><p class="leading-relaxed">© 2026 OnTime — Tous droits réservés • Made by <span class="font-medium" style=${{color:"#D4AF37"}}>Mohamed Oubihi</span> & <span class="font-semibold text-white">I2L</span></p></footer>`;
+const Shell=({nav,children})=>h`<div class="ot"><style>${CSS}</style><${Defs}/><div style=${{position:"relative",flex:"1 0 auto",display:"flex",flexDirection:"column"}}>${children}</div><${Footer} nav=${nav}/></div>`;
 
 const Pill=({c,i,dot,children})=>h`<span class=${"pill "+c}>${dot&&h`<span class="dot"></span>`}${i&&h`<${Ic} n=${i} s=${13}/>`}${children}</span>`;
 const TONE={ok:"tn-ok",late:"tn-late",bad:"tn-bad",info:"tn-info",mu:"tn-mu"};
@@ -238,7 +242,7 @@ function Prof({now,sess,roster,setMark,toggleClose,pinFor}){
 
 function Welcome({pick}){
   const RL=[["student","grad","gold","Espace Étudiant","Scannez le QR du professeur, suivez votre série et vos trajets."],["prof","board","emerald","Espace Professeur","Projetez le QR et le PIN, suivez les présences en direct."],["admin","shield","blue","Espace Administration","Analyses globales, alertes précoces et justificatifs."]];
-  return h`<div class="min-h-screen grid place-items-center px-4 py-10"><div class="max-w-3xl w-full text-center">
+  return h`<div class="flex-1 grid place-items-center px-4 py-10"><div class="max-w-3xl w-full text-center">
    <div class="mb-6"><${Logo}/></div>
    <h1 class="text-3xl font-semibold">Bienvenue sur OnTime</h1><p class="mu mt-2 mb-8">Choisissez votre espace pour commencer.</p>
    <div class="grid gap-4 sm:grid-cols-3">${RL.map(([k,i,t,ti,d])=>h`<button key=${k} onClick=${()=>pick(k)} class="card p-6 text-left" style=${{cursor:"pointer"}}><div class="mb-4"><${Gi} n=${i} t=${t} s=${52} z=${26}/></div><p class="font-semibold">${ti}</p><p class="text-sm mu mt-1">${d}</p><p class="text-sm t-gold font-semibold mt-4 inline-flex items-center gap-1.5">Entrer<${Ic} n="right" s=${15}/></p></button>`)}</div></div></div>`;
@@ -460,7 +464,7 @@ function Login({role,users,onLogin,back}){
     if(f.status!=="Actif")return setErr("Ce compte est suspendu. Contactez l’administration.");
     onLogin(f.id)};
   const key=e=>{if(e.key==="Enter")submit()};
-  return h`<div class="min-h-screen grid place-items-center px-4 py-10"><div class="card p-6 sm:p-8 w-full max-w-sm space-y-5">
+  return h`<div class="flex-1 grid place-items-center px-4 py-10"><div class="card p-6 sm:p-8 w-full max-w-sm space-y-5">
    <div class="text-center"><div class="mb-5"><${Logo}/></div><h1 class="text-xl font-semibold">Connexion</h1><p class="text-sm mu mt-1 inline-flex items-center gap-1.5"><${Ic} n=${SPACE[role][0]} s=${15} g="gold"/>${SPACE[role][1]}</p></div>
    <label class="block text-xs mu font-semibold">Identifiant<div class="mt-1"><input value=${u} onChange=${e=>{setU(e.target.value);setErr("")}} onKeyDown=${key} placeholder="Identifiant" autoCapitalize="none" autoComplete="username"/></div></label>
    <label class="block text-xs mu font-semibold">Mot de passe<div class="mt-1 flex gap-2"><input type=${show?"text":"password"} value=${pw} onChange=${e=>{setPw(e.target.value);setErr("")}} onKeyDown=${key} placeholder="••••••••" autoComplete="current-password"/><button onClick=${()=>setShow(!show)} class="btn b-ghost px-3" aria-label=${show?"Masquer le mot de passe":"Afficher le mot de passe"}><${Ic} n=${show?"eyeoff":"eye"} s=${18}/></button></div></label>
@@ -566,7 +570,7 @@ function App(){
   const rank=studs.map(u=>({id:u.id,n:u.name,s:pts(u.id)})).sort((a,b)=>b.s-a.s);
   const TABS=[["checkin","Pointage","pin"],["commute","Trajet","tram"],["rewards","Série","flame"],["just","Justificatifs","clip"]];
   const nameOf=x=>x?(users.find(u=>u.id===x.profId)||{name:"Professeur"}).name:"";
-  return h`<${Shell}><div class="min-h-screen pb-24 sm:pb-8"><header class="hdr sticky top-0 z-20 border-b ln">
+  return h`<${Shell} nav=${stu}><div class="flex-1 pb-8"><header class="hdr sticky top-0 z-20 border-b ln">
    <div class="max-w-5xl mx-auto px-4 py-2 flex items-center gap-3"><div class="flex items-center gap-3"><${Logo} nav=${1}/><span class="hidden md:block w-px h-7" style=${{background:"var(--ln)"}}></span><span class="hidden md:block font-semibold tracking-tight">OnTime</span></div>
     ${stu&&h`<nav class="hidden sm:flex gap-1 ml-2">${TABS.map(([k,l,i])=>h`<button key=${k} onClick=${()=>setTab(k)} class=${"btn "+(tab===k?"b-gold":"b-flat")}><${Ic} n=${i} s=${16}/>${l}</button>`)}</nav>`}
     <div class="ml-auto flex items-center gap-2 text-sm min-w-0"><div class="text-right leading-tight min-w-0"><p class="font-semibold text-sm truncate">${cur.name}</p><p class="text-[11px] mu inline-flex items-center gap-1"><${Ic} n=${SPACE[role][0]} s=${11}/>${cur.role}</p></div>${stu&&h`<${Pill} c="tn-gold" i="flame">${pts(uid)}<//>`}

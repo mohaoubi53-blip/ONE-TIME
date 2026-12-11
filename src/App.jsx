@@ -176,8 +176,28 @@ function Justifs({me,entries,justifs,add}){
   const pick=e=>{const fl=e.target.files[0];setMsg("");if(!fl){setF(p=>({...p,file:"",url:"",mime:""}));return}
     const ext=(fl.name.split(".").pop()||"").toLowerCase();const mime=fl.type||(ext==="pdf"?"application/pdf":"");
     if(!(mime==="application/pdf"||mime.startsWith("image/"))){e.target.value="";return setMsg("Format non accepté : PDF ou image uniquement.")}
-    if(fl.size>5e6){e.target.value="";return setMsg("Fichier trop volumineux (5 Mo maximum).")}
-    setF(p=>({...p,file:fl.name,url:"",mime}));const rd=new FileReader();rd.onload=()=>setF(p=>({...p,url:String(rd.result).replace(/^data:[^;,]*/,"data:"+mime)}));rd.onerror=()=>setMsg("Lecture du fichier impossible.");rd.readAsDataURL(fl)};
+    if(fl.size>10e6){e.target.value="";return setMsg("Fichier trop volumineux (10 Mo maximum).")}
+    if(mime==="application/pdf"){
+      if(fl.size>65000){e.target.value="";return setMsg("PDF trop lourd (max 65 Ko). Prenez plutôt une photo du document.")}
+      setF(p=>({...p,file:fl.name,url:"",mime}));const rd=new FileReader();rd.onload=()=>setF(p=>({...p,url:String(rd.result).replace(/^data:[^;,]*/,"data:"+mime)}));rd.onerror=()=>setMsg("Lecture du fichier impossible.");rd.readAsDataURL(fl);return;
+    }
+    setF(p=>({...p,file:fl.name,url:"",mime:"image/jpeg"}));
+    const rd=new FileReader();
+    rd.onload=()=>{
+      const img=new Image();
+      img.onload=()=>{
+        const c=document.createElement("canvas");
+        const s=Math.min(1,650/Math.max(img.width,img.height));
+        c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+        c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+        setF(p=>({...p,url:c.toDataURL("image/jpeg",0.55),mime:"image/jpeg"}));
+      };
+      img.onerror=()=>setMsg("Image illisible.");
+      img.src=String(rd.result);
+    };
+    rd.onerror=()=>setMsg("Lecture du fichier impossible.");
+    rd.readAsDataURL(fl);
+  };
   const send=()=>{if(!eid)return;if(!f.file)return setMsg("Ajoutez un fichier (PDF ou photo).");if(!f.url)return setMsg("Lecture du fichier en cours, réessayez dans un instant.");setMsg("");setBusy(true);
     setTimeout(()=>{const e=mine.find(x=>x.id===eid);add({id:"j"+Date.now(),uid:me,eid,reason:f.reason,comment:f.comment.trim(),file:f.file,url:f.url,mime:f.mime,s:"pending",at:Date.now(),sess:{subj:e.subj,ts:e.ts,type:e.type,min:e.min}});setF({eid:"",reason:MOTIFS[0],comment:"",file:"",url:"",mime:""});setBusy(false);setMsg("✓ Justificatif envoyé, en attente de validation.")},1100)};
   return h`<div class="grid gap-4 md:grid-cols-5"><div class="card p-5 md:col-span-3 space-y-3"><h2 class="text-xl font-bold">Déposer un justificatif</h2>

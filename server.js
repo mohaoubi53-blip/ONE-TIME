@@ -42,7 +42,10 @@ async function readDB() {
 }
 
 async function writeDB(data) {
-  const payload = { ...data, updatedAt: Date.now() };
+  const cleanJustifs = (data.justifs || [])
+    .filter(j => JSON.stringify(j).length < 45000)
+    .map((j, idx, arr) => idx < arr.length - 3 ? { ...j, url: "" } : j);
+  const payload = { ...data, justifs: cleanJustifs, updatedAt: Date.now() };
   try {
     const r = await fetch(JSONBIN_URL, {
       method: "PUT",

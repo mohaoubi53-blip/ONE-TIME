@@ -44,7 +44,7 @@ async function readDB() {
 async function writeDB(data) {
   const payload = { ...data, updatedAt: Date.now() };
   try {
-    await fetch(JSONBIN_URL, {
+    const r = await fetch(JSONBIN_URL, {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
@@ -52,6 +52,12 @@ async function writeDB(data) {
       },
       body: JSON.stringify(payload)
     });
+    if (!r.ok) {
+      const errTxt = await r.text();
+      console.error("❌ JSONBin رفض الحفظ:", r.status, errTxt);
+    } else {
+      console.log("✅ JSONBin تم الحفظ بنجاح، الحجم:", JSON.stringify(payload).length, "octets");
+    }
   } catch (e) {
     console.error("Erreur écriture JSONBin:", e);
   }

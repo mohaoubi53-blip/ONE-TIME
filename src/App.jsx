@@ -172,6 +172,17 @@ const pinFor=n=>String((Math.imul(n,2654435761)>>>0)%10000).padStart(4,"0");
 const DL=ts=>new Date(ts).toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"})+" · "+T(ts);
 const MOTIFS=["Certificat médical","Retard transport","Convocation","Autre"];
 const JS={pending:["En attente",TONE.late,"clock"],approved:["Validé",TONE.ok,"check"],rejected:["Refusé",TONE.bad,"x"]};
+const JSt=s=>JS[s]||JS.pending;
+const SX=j=>j.sess||{subj:"Séance inconnue",ts:j.at||0,type:"Absence",min:0};
+const MAX_BYTES=5*1024*1024;
+const OK_MIME=["image/jpeg","image/png","image/webp","application/pdf"];
+const EXT_MIME={jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",pdf:"application/pdf"};
+const fmtSize=b=>b>=1048576?(b/1048576).toFixed(1).replace(".",",")+" Mo":Math.max(1,Math.round(b/1024))+" Ko";
+const fileUrl=j=>j.fid?"/api/file/"+j.fid:(j.url||"");
+const upFile=(fl,on)=>new Promise((ok,ko)=>{const x=new XMLHttpRequest();x.open("POST","/api/upload");x.setRequestHeader("Content-Type",fl.type||"application/octet-stream");
+  x.upload.onprogress=ev=>{if(ev.lengthComputable)on(Math.round(ev.loaded/ev.total*100))};
+  x.onload=()=>{let d={};try{d=JSON.parse(x.responseText)}catch(_){}if(x.status>=200&&x.status<300&&d.fid)ok(d);else ko(new Error(d.error||(x.status===413?"Fichier trop volumineux (5 Mo maximum).":"Le serveur a refusé le fichier.")))};
+  x.onerror=()=>ko(new Error("Serveur injoignable. Vérifiez votre connexion puis réessayez."));x.send(fl)});
 const endOf=x=>x.start+x.dur*60000;
 const stOf=(x,id,rec,now)=>rec[x.id+"|"+id]||((x.closed||now-x.start>1800000)?{s:"absent",t:"",m:"",lm:0}:{s:"none"});
 const SC=n=>n>=100?TONE.ok:n>=50?TONE.info:n>0?TONE.late:TONE.bad;
@@ -327,69 +338,66 @@ function Seances({users,sessions,setSessions,now}){
 
 function Justifs({me,entries,justifs,add}){
   const mine=entries.filter(e=>e.uid===me);const opts=mine.filter(e=>!justifs.some(j=>j.eid===e.id&&j.s!=="rejected"));
-  const [f,setF]=useState({eid:"",reason:MOTIFS[0],comment:"",file:"",url:"",mime:""});const [busy,setBusy]=useState(false);const [msg,setMsg]=useState("");
+  const blank={eid:"",reason:MOTIFS[0],comment:"",file:null};
+  const [f,setF]=useState(blank);const [busy,setBusy]=useState(false);const [pct,setPct]=useState(0);const [msg,setMsg]=useState("");const [err,setErr]=useState(null);const [prev,setPrev]=useState("");
   const eid=opts.some(o=>o.id===f.eid)?f.eid:(opts[0]?opts[0].id:"");const myJ=justifs.filter(j=>j.uid===me);
-  const pick=e=>{const fl=e.target.files[0];setMsg("");if(!fl){setF(p=>({...p,file:"",url:"",mime:""}));return}
-    const ext=(fl.name.split(".").pop()||"").toLowerCase();const mime=fl.type||(ext==="pdf"?"application/pdf":"");
-    if(!(mime==="application/pdf"||mime.startsWith("image/"))){e.target.value="";return setMsg("Format non accepté : PDF ou image uniquement.")}
-    if(fl.size>10e6){e.target.value="";return setMsg("Fichier trop volumineux (10 Mo maximum).")}
-    if(mime==="application/pdf"){
-      if(fl.size>65000){e.target.value="";return setMsg("PDF trop lourd (max 65 Ko). Prenez plutôt une photo du document.")}
-      setF(p=>({...p,file:fl.name,url:"",mime}));const rd=new FileReader();rd.onload=()=>setF(p=>({...p,url:String(rd.result).replace(/^data:[^;,]*/,"data:"+mime)}));rd.onerror=()=>setMsg("Lecture du fichier impossible.");rd.readAsDataURL(fl);return;
-    }
-    setF(p=>({...p,file:fl.name,url:"",mime:"image/jpeg"}));
-    const rd=new FileReader();
-    rd.onload=()=>{
-      const img=new Image();
-      img.onload=()=>{
-        const c=document.createElement("canvas");
-        const s=Math.min(1,650/Math.max(img.width,img.height));
-        c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
-        c.getContext("2d").drawImage(img,0,0,c.width,c.height);
-        setF(p=>({...p,url:c.toDataURL("image/jpeg",0.55),mime:"image/jpeg"}));
-      };
-      img.onerror=()=>setMsg("Image illisible.");
-      img.src=String(rd.result);
-    };
-    rd.onerror=()=>setMsg("Lecture du fichier impossible.");
-    rd.readAsDataURL(fl);
-  };
-  const send=()=>{if(!eid)return;if(!f.file)return setMsg("Ajoutez un fichier (PDF ou photo).");if(!f.url)return setMsg("Lecture du fichier en cours, réessayez dans un instant.");setMsg("");setBusy(true);
-    setTimeout(()=>{const e=mine.find(x=>x.id===eid);add({id:"j"+Date.now(),uid:me,eid,reason:f.reason,comment:f.comment.trim(),file:f.file,url:f.url,mime:f.mime,s:"pending",at:Date.now(),sess:{subj:e.subj,ts:e.ts,type:e.type,min:e.min}});setF({eid:"",reason:MOTIFS[0],comment:"",file:"",url:"",mime:""});setBusy(false);setMsg("ok:Justificatif envoyé, en attente de validation.")},1100)};
-  const okm=msg.startsWith("ok:");
+  useEffect(()=>{if(f.file&&/^image\//.test(f.file.type)){const u=URL.createObjectURL(f.file);setPrev(u);return()=>URL.revokeObjectURL(u)}setPrev("")},[f.file]);
+  const pick=e=>{const fl=e.target.files[0];setErr(null);setMsg("");
+    if(!fl){setF(p=>({...p,file:null}));return}
+    const ext=(fl.name.split(".").pop()||"").toLowerCase();const mime=fl.type||EXT_MIME[ext]||"";
+    const bad=er=>{e.target.value="";setF(p=>({...p,file:null}));setErr(er)};
+    if(!OK_MIME.includes(mime))return bad({t:"Format non accepté",d:"Formats autorisés : JPG, PNG, WEBP ou PDF."});
+    if(fl.size===0)return bad({t:"Fichier vide",d:"« "+fl.name+" » ne contient aucune donnée."});
+    if(fl.size>MAX_BYTES)return bad({t:"Fichier trop volumineux",d:"« "+fl.name+" » pèse "+fmtSize(fl.size)+". La taille maximale autorisée est de 5 Mo."});
+    setF(p=>({...p,file:fl}))};
+  const send=async()=>{if(!eid||busy)return;const fl=f.file;
+    if(!fl)return setErr({t:"Document manquant",d:"Ajoutez un fichier (PDF, JPG, PNG ou WEBP)."});
+    if(fl.size>MAX_BYTES)return setErr({t:"Fichier trop volumineux",d:"La taille maximale autorisée est de 5 Mo."});
+    const e=mine.find(x=>x.id===eid);if(!e)return setErr({t:"Séance introuvable",d:"Cette séance n’est plus à justifier."});
+    setErr(null);setMsg("");setPct(0);setBusy(true);
+    try{
+      const d=await upFile(fl,setPct);
+      add({id:"j"+Date.now(),uid:me,eid,reason:f.reason,comment:f.comment.trim(),file:fl.name,fid:d.fid,mime:d.mime,size:d.size,s:"pending",at:Date.now(),sess:{subj:e.subj,ts:e.ts,type:e.type,min:e.min}});
+      setF(blank);setMsg("Justificatif envoyé, en attente de validation.");
+    }catch(x){setErr({t:"Envoi impossible",d:x.message||"Réessayez dans un instant."})}
+    setBusy(false)};
   return h`<div class="grid gap-4 md:grid-cols-5"><div class="card p-5 md:col-span-3 space-y-4"><h2 class="text-xl font-semibold">Déposer un justificatif</h2>
    ${opts.length===0?h`<p class="text-sm mu panel p-4">Aucune séance à justifier pour le moment. Vos retards et absences apparaîtront ici.</p>`:h`
    <label class="block text-xs mu font-semibold">Séance concernée<div class="mt-1"><select value=${eid} onChange=${e=>setF({...f,eid:e.target.value})}>${opts.map(o=>h`<option key=${o.id} value=${o.id}>${DL(o.ts)} · ${o.subj} · ${o.type==="Retard"?o.min+" min de retard":"absence"}</option>`)}</select></div></label>
    <label class="block text-xs mu font-semibold">Motif<div class="mt-1"><select value=${f.reason} onChange=${e=>setF({...f,reason:e.target.value})}>${MOTIFS.map(m=>h`<option key=${m}>${m}</option>`)}</select></div></label>
    <label class="block text-xs mu font-semibold">Commentaire<div class="mt-1"><textarea rows="3" value=${f.comment} onChange=${e=>setF({...f,comment:e.target.value})} placeholder="Précisions pour l’administration…"></textarea></div></label>
    <div class="space-y-2"><p class="text-xs mu font-semibold">Document justificatif</p>
-    <div class="drop"><input key=${justifs.length} type="file" accept="image/*,.pdf" onChange=${pick} aria-label="Choisir un document justificatif" class="absolute inset-0 w-full h-full opacity-0" style=${{cursor:"pointer"}}/>
+    <div class="drop"><input key=${justifs.length} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange=${pick} disabled=${busy} aria-label="Choisir un document justificatif" class="absolute inset-0 w-full h-full opacity-0" style=${{cursor:"pointer"}}/>
      <${Gi} n="upload" t="gold" s=${56} z=${26} cls="mx-auto mb-3"/>
      <p class="text-sm font-semibold">Déposez un fichier ou <span class="t-gold underline">parcourez</span></p>
-     <p class="text-xs mu mt-1">PDF (65 Ko max) ou photo · 10 Mo max · les images sont compressées automatiquement</p></div>
-    ${f.file&&h`<div class="panel p-3 flex items-center gap-3"><${Gi} n=${/^image\//.test(f.mime)?"image":"file"} t=${/^image\//.test(f.mime)?"blue":"rose"} s=${40} z=${20}/><div class="min-w-0 flex-1"><p class="text-sm font-medium truncate">${f.file}</p><p class="text-xs mu">${f.url?"Fichier prêt à l’envoi":"Lecture du fichier…"}</p></div>${f.url?h`<${Pill} c=${TONE.ok} i="check">Prêt<//>`:h`<${Pill} c=${TONE.late} i="clock">Lecture<//>`}</div>`}
-    ${f.url&&/^image\//.test(f.mime)&&h`<img src=${f.url} alt="Aperçu du justificatif" class="max-h-40 rounded-xl border ln"/>`}
-    ${busy&&h`<div class="bar"><div class="fill" style=${{animation:"upl 1.1s linear forwards"}}></div></div>`}</div>
+     <p class="text-xs mu mt-1">JPG, PNG, WEBP ou PDF · 5 Mo maximum · le fichier est conservé tel quel, sans compression</p></div>
+    ${f.file&&h`<div class="panel p-3 flex items-center gap-3"><${Gi} n=${/^image\//.test(f.file.type)?"image":"file"} t=${/^image\//.test(f.file.type)?"blue":"rose"} s=${40} z=${20}/><div class="min-w-0 flex-1"><p class="text-sm font-medium truncate">${f.file.name}</p><p class="text-xs mu">${fmtSize(f.file.size)} · ${busy?"Envoi "+pct+" %":"Prêt à l’envoi"}</p></div>${busy?h`<${Pill} c=${TONE.late} i="clock">Envoi<//>`:h`<${Pill} c=${TONE.ok} i="check">Prêt<//>`}</div>`}
+    ${prev&&h`<img src=${prev} alt="Aperçu du justificatif" class="max-h-40 rounded-xl border ln"/>`}
+    ${busy&&h`<div class="bar"><div class="fill" style=${{width:pct+"%",transition:"width .2s linear"}}></div></div>`}</div>
    <button disabled=${busy} onClick=${send} class="btn w-full b-gold py-3"><${Ic} n="send" s=${16}/>${busy?"Envoi en cours…":"Envoyer le justificatif"}</button>`}
-   ${msg&&h`<p class=${"text-xs font-medium inline-flex items-center gap-1.5 "+(okm?"t-ok":"t-bad")}><${Ic} n=${okm?"checkc":"warn"} s=${14}/>${okm?msg.slice(3):msg}</p>`}</div>
+   ${err&&h`<div class="pop panel-bad p-3 flex items-start gap-3" role="alert"><${Gi} n="warn" t="rose" s=${40} z=${20}/><div class="min-w-0"><p class="text-sm font-semibold t-bad">${err.t}</p><p class="text-xs mu mt-0.5">${err.d}</p></div></div>`}
+   ${msg&&h`<p class="text-xs font-medium inline-flex items-center gap-1.5 t-ok"><${Ic} n="checkc" s=${14}/>${msg}</p>`}</div>
    <div class="card p-5 md:col-span-2"><h3 class="font-semibold mb-3">Mes justificatifs</h3>${myJ.length===0&&h`<p class="text-sm mu">Aucun justificatif envoyé.</p>`}
-    ${myJ.map(j=>h`<div key=${j.id} class="py-2.5 border-b ln last:border-0 space-y-1"><div class="flex justify-between gap-2 items-start"><p class="text-sm font-semibold">${j.sess.subj} · ${j.reason}</p><${Pill} c=${JS[j.s][1]} i=${JS[j.s][2]}>${JS[j.s][0]}<//></div>
-     <p class="text-xs mu">${DL(j.sess.ts)} · ${j.sess.type==="Retard"?j.sess.min+" min de retard":"absence"}</p><p class="text-xs mu inline-flex items-center gap-1"><${Ic} n="clip" s=${12}/>${j.file}</p>${j.comment&&h`<p class="text-xs">“${j.comment}”</p>`}
+    ${myJ.map(j=>h`<div key=${j.id} class="py-2.5 border-b ln last:border-0 space-y-1"><div class="flex justify-between gap-2 items-start"><p class="text-sm font-semibold">${SX(j).subj} · ${j.reason}</p><${Pill} c=${JSt(j.s)[1]} i=${JSt(j.s)[2]}>${JSt(j.s)[0]}<//></div>
+     <p class="text-xs mu">${DL(SX(j).ts)} · ${SX(j).type==="Retard"?SX(j).min+" min de retard":"absence"}</p><p class="text-xs mu inline-flex items-center gap-1"><${Ic} n="clip" s=${12}/>${j.file||"Document"}${j.size?" · "+fmtSize(j.size):""}</p>${j.comment&&h`<p class="text-xs">“${j.comment}”</p>`}
      ${j.s==="rejected"&&h`<p class="text-[11px] t-bad">Refusé par l’administration : vous pouvez redéposer un justificatif.</p>`}</div>`)}</div></div>`;
 }
 
+const MISSING={none:"Aucun fichier n’a été enregistré pour ce justificatif (dépôt ancien). Vous pouvez tout de même le traiter, ou demander à l’étudiant de le redéposer.",gone:"Le fichier n’est plus disponible sur le serveur. Vous pouvez tout de même traiter la demande, ou demander à l’étudiant de le redéposer."};
 function DocView({j}){
-  const isImg=!!j.url&&/^image\//.test(j.mime),isPdf=!!j.url&&j.mime==="application/pdf";
-  const box=useRef(null);const [st,setSt]=useState(isPdf?"load":"");const [info,setInfo]=useState("");
+  const src=fileUrl(j);const mime=j.mime||(j.fid?EXT_MIME[j.fid.split(".").pop()]:"")||"";
+  const isImg=!!src&&/^image\//.test(mime),isPdf=!!src&&mime==="application/pdf";
+  const box=useRef(null);const [st,setSt]=useState(isImg||isPdf?"load":"none");const [info,setInfo]=useState("");
   useEffect(()=>{
-    if(!isPdf)return;let dead=false,doc=null,tries=0;setSt("load");
-    const go=async()=>{
-      const lib=pdfjsLib;
-      if(!lib){if(++tries>40)return setSt("err");return setTimeout(go,150)}
+    if(!isPdf)return;let dead=false,doc=null;setSt("load");setInfo("");
+    (async()=>{
       try{
-        lib.GlobalWorkerOptions.workerSrc=pdfWorker;
-        const b=atob(j.url.split(",")[1]);const data=new Uint8Array(b.length);for(let i=0;i<b.length;i++)data[i]=b.charCodeAt(i);
-        doc=await lib.getDocument({data}).promise;if(dead)return;
+        let data;
+        if(src.startsWith("data:")){const b=atob(src.split(",")[1]);data=new Uint8Array(b.length);for(let i=0;i<b.length;i++)data[i]=b.charCodeAt(i)}
+        else{const r=await fetch(src);if(!r.ok){if(!dead)setSt(r.status===404?"gone":"err");return}data=new Uint8Array(await r.arrayBuffer())}
+        if(dead)return;
+        pdfjsLib.GlobalWorkerOptions.workerSrc=pdfWorker;
+        doc=await pdfjsLib.getDocument({data}).promise;if(dead)return;
         const el=box.current;el.innerHTML="";const n=Math.min(doc.numPages,15);setInfo(doc.numPages+" page(s)"+(doc.numPages>n?" · "+n+" affichées":""));
         const w=el.clientWidth||600,dpr=window.devicePixelRatio||1;
         for(let p=1;p<=n;p++){
@@ -400,16 +408,18 @@ function DocView({j}){
         }
         if(!dead)setSt("ok");
       }catch(e){if(!dead)setSt("err")}
-    };
-    go();return()=>{dead=true;if(doc)doc.destroy()};
-  },[j.id]);
-  return h`<div class="space-y-2">${isImg&&h`<img src=${j.url} alt=${j.file} class="w-full max-h-[60vh] object-contain rounded-xl bg-white"/>`}
-   ${isPdf&&h`<div><div ref=${box} class="overflow-y-auto rounded-xl soft p-2" style=${{maxHeight:"60vh"}}></div>
+    })();
+    return()=>{dead=true;if(doc)doc.destroy()};
+  },[src,isPdf]);
+  const missing=st==="none"||st==="gone";
+  return h`<div class="space-y-2">
+   ${isImg&&!missing&&h`<div>${st==="load"&&h`<p class="text-xs mu text-center py-2">Chargement de l’image…</p>`}<img src=${src} alt=${j.file||"Justificatif"} onLoad=${()=>setSt("ok")} onError=${()=>setSt("gone")} class="w-full max-h-[60vh] object-contain rounded-xl bg-white"/></div>`}
+   ${isPdf&&h`<div><div ref=${box} class=${"overflow-y-auto rounded-xl soft p-2"+(missing||st==="err"?" hidden":"")} style=${{maxHeight:"60vh"}}></div>
     ${st==="load"&&h`<p class="text-xs mu text-center py-2">Chargement du PDF…</p>`}
     ${st==="err"&&h`<p class="text-xs t-bad text-center py-2">Impossible d’afficher ce PDF. Utilisez « Télécharger le fichier ».</p>`}
     ${st==="ok"&&info&&h`<p class="text-[11px] mu text-center">${info}</p>`}</div>`}
-   ${!isImg&&!isPdf&&h`<p class="text-sm mu panel p-4">Aucun fichier exploitable pour ce justificatif.</p>`}
-   ${j.url&&h`<a download=${j.file} href=${j.url} class="btn b-gold w-full text-center"><${Ic} n="download" s=${16}/>Télécharger le fichier</a>`}</div>`;
+   ${missing&&h`<div class="panel p-4 text-center space-y-2"><${Gi} n="file" t="slate" s=${48} z=${24} cls="mx-auto"/><p class="text-sm font-semibold">Document indisponible</p><p class="text-xs mu">${MISSING[st]}</p></div>`}
+   ${src&&!missing&&h`<a download=${j.file||"justificatif"} href=${src} class="btn b-gold w-full text-center"><${Ic} n="download" s=${16}/>Télécharger le fichier</a>`}</div>`;
 }
 
 function Absences({users,entries,justifs,decide}){
@@ -424,9 +434,9 @@ function Absences({users,entries,justifs,decide}){
    <div class="card p-5"><div class="flex justify-between items-center gap-2 flex-wrap mb-3"><h3 class="font-semibold inline-flex items-center gap-2"><${Ic} n="clip" s=${18}/>Justificatifs reçus <span class="text-xs mu font-normal">· temps réel</span></h3>
     <div class="flex gap-1 flex-wrap">${[["pending","En attente"],["approved","Validés"],["rejected","Refusés"],["all","Tous"]].map(([k,l])=>h`<button key=${k} onClick=${()=>setFlt(k)} class=${"btn text-xs px-2.5 py-1.5 "+(flt===k?"b-gold":"b-ghost")}>${l}</button>`)}</div></div>
     ${list.length===0&&h`<p class="text-sm mu text-center py-4">Aucun justificatif dans cette catégorie.</p>`}
-    <div class="space-y-2">${list.map(j=>h`<div key=${j.id} class="panel p-3 space-y-2"><div class="flex items-start justify-between gap-2 flex-wrap"><div class="min-w-0"><p class="text-sm font-semibold">${nm(j.uid)} · ${j.reason}</p><p class="text-xs mu">${j.sess.subj} · ${DL(j.sess.ts)} · ${j.sess.type==="Retard"?j.sess.min+" min de retard":"absence"}</p></div><${Pill} c=${JS[j.s][1]} i=${JS[j.s][2]}>${JS[j.s][0]}<//></div>
+    <div class="space-y-2">${list.map(j=>h`<div key=${j.id} class="panel p-3 space-y-2"><div class="flex items-start justify-between gap-2 flex-wrap"><div class="min-w-0"><p class="text-sm font-semibold">${nm(j.uid)} · ${j.reason}</p><p class="text-xs mu">${SX(j).subj} · ${DL(SX(j).ts)} · ${SX(j).type==="Retard"?SX(j).min+" min de retard":"absence"}</p></div><${Pill} c=${JSt(j.s)[1]} i=${JSt(j.s)[2]}>${JSt(j.s)[0]}<//></div>
      ${j.comment&&h`<p class="text-xs">“${j.comment}”</p>`}
-     <div class="flex gap-2 flex-wrap items-center"><button onClick=${()=>setOpen(j.id)} class="btn b-ghost text-xs px-2.5 py-1.5"><${Ic} n="eye" s=${14}/>Voir le document</button><span class="text-xs mu truncate inline-flex items-center gap-1"><${Ic} n="clip" s=${12}/>${j.file}</span>
+     <div class="flex gap-2 flex-wrap items-center"><button onClick=${()=>setOpen(j.id)} class="btn b-ghost text-xs px-2.5 py-1.5"><${Ic} n="eye" s=${14}/>Voir le document</button><span class="text-xs mu truncate inline-flex items-center gap-1"><${Ic} n="clip" s=${12}/>${j.file||"—"}</span>
       ${j.s!=="approved"&&h`<button onClick=${()=>decide(j.id,"approved")} class="btn b-ok text-xs px-3 py-1.5"><${Ic} n="check" s=${14}/>Accepter</button>`}${j.s!=="rejected"&&h`<button onClick=${()=>decide(j.id,"rejected")} class="btn b-bad text-xs px-3 py-1.5"><${Ic} n="x" s=${14}/>Refuser</button>`}</div>
 </div>`)}</div></div>
    <div class="card p-5"><div class="flex items-center gap-2 flex-wrap mb-3"><h3 class="font-semibold flex-1 inline-flex items-center gap-2"><${Ic} n="clock" s=${18}/>Registre des retards et absences</h3>
@@ -437,11 +447,11 @@ function Absences({users,entries,justifs,decide}){
     ${rows.map(e=>h`<tr key=${e.id} class="border-t ln"><td class="py-2.5 pr-3 font-semibold">${nm(e.uid)}${e.live&&h`<span class="ml-1.5 text-[10px] t-ok">en direct</span>`}</td><td class="pr-3">${e.subj}</td><td class="pr-3 whitespace-nowrap">${DL(e.ts)}</td>
      <td class="pr-3"><${Pill} c=${e.type==="Retard"?TONE.late:TONE.bad}>${e.type}<//></td><td class="pr-3 whitespace-nowrap">${e.type==="Retard"?e.min+" min de retard":e.min+" min manquées"}</td><td><${Pill} c=${LT[lab(e)]}>${lab(e)}<//></td></tr>`)}</tbody></table>
     ${rows.length===0&&h`<p class="text-sm mu text-center py-6">Aucune entrée.</p>`}</div></div>${vj&&h`<div class="ov" onClick=${()=>setOpen(null)}><div class="card p-5 w-full max-w-lg max-h-[90vh] overflow-y-auto space-y-3 pop" onClick=${e=>e.stopPropagation()}>
-   <div class="flex justify-between items-start gap-2"><div><h3 class="font-semibold">Justificatif de ${nm(vj.uid)}</h3><p class="text-xs mu">Déposé le ${DL(vj.at)}</p></div><${Pill} c=${JS[vj.s][1]} i=${JS[vj.s][2]}>${JS[vj.s][0]}<//></div>
-   <div class="grid grid-cols-2 gap-2">${[["Matière",vj.sess.subj],["Séance",DL(vj.sess.ts)],["Type",vj.sess.type==="Retard"?"Retard de "+vj.sess.min+" min":"Absence"],["Motif",vj.reason]].map(([l,v])=>h`<div key=${l} class="panel p-2.5"><p class="text-[11px] mu font-semibold">${l}</p><p class="text-sm font-semibold">${v}</p></div>`)}</div>
+   <div class="flex justify-between items-start gap-2"><div><h3 class="font-semibold">Justificatif de ${nm(vj.uid)}</h3><p class="text-xs mu">Déposé le ${DL(vj.at)}</p></div><${Pill} c=${JSt(vj.s)[1]} i=${JSt(vj.s)[2]}>${JSt(vj.s)[0]}<//></div>
+   <div class="grid grid-cols-2 gap-2">${[["Matière",SX(vj).subj],["Séance",DL(SX(vj).ts)],["Type",SX(vj).type==="Retard"?"Retard de "+SX(vj).min+" min":"Absence"],["Motif",vj.reason]].map(([l,v])=>h`<div key=${l} class="panel p-2.5"><p class="text-[11px] mu font-semibold">${l}</p><p class="text-sm font-semibold">${v}</p></div>`)}</div>
    <div class="panel p-3"><p class="text-[11px] mu font-semibold mb-1">Commentaire</p><p class="text-sm">${vj.comment||"Aucun commentaire."}</p></div>
-   <div><p class="text-[11px] mu font-semibold mb-1">Document joint · ${vj.file}</p>
-    <${DocView} j=${vj}/></div>
+   <div><p class="text-[11px] mu font-semibold mb-1">Document joint · ${vj.file||"—"}</p>
+    <${DocView} key=${vj.id} j=${vj}/></div>
    <div class="flex gap-2 justify-end flex-wrap"><button onClick=${()=>setOpen(null)} class="btn b-ghost">Fermer</button>${vj.s!=="rejected"&&h`<button onClick=${()=>{decide(vj.id,"rejected");setOpen(null)}} class="btn b-bad"><${Ic} n="x" s=${16}/>Refuser</button>`}${vj.s!=="approved"&&h`<button onClick=${()=>{decide(vj.id,"approved");setOpen(null)}} class="btn b-ok"><${Ic} n="check" s=${16}/>Accepter</button>`}</div></div></div>`}</div>`;
 }
 
